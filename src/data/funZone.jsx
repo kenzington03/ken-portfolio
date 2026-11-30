@@ -63,7 +63,7 @@ export const FUN_ZONE_ITEMS = [
     id: 'terminal',
     label: 'Terminal',
     appId: 'terminal',
-    src: '/assets/icons/dock-terminal.webp',
+    src: '/assets/macos26/terminal.webp',
     action: 'app',
     nudge: true,
   },

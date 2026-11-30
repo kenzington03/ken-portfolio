@@ -12,7 +12,7 @@ import { INSTAGRAM, LINKEDIN } from '../../data/links.js';
      action  → 'book' opens the booking page, 'tel' dials
      folder  → 'work' | 'play' opens that folder */
 
-export const ICON = (name) => `/assets/ios26/icons/${name}.png`;
+export const ICON = (name) => `/assets/ios26/icons/${name}.webp`;
 
 export const HOME_PAGES = [
   [

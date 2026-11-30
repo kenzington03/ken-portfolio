@@ -3,33 +3,42 @@
 .settings {
   display: flex;
   height: 100%;
-  color: var(--text-primary);
-  font: 13px/1.3 -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  color: var(--mac-label);
+  font: var(--mac-t-body);
 }
 
 .sidebar {
   width: 230px;
   flex: none;
-  padding: 10px 10px 16px;
+  /* a floating sidebar, the traffic lights on it (Window's unified chrome) */
+  padding: calc(var(--mac-toolbar-h) - var(--mac-sidebar-inset)) 10px 12px;
   overflow-y: auto;
-  border-right: 1px solid var(--border);
-  background: color-mix(in srgb, var(--bg-secondary) 55%, transparent);
+  scrollbar-width: none;
+  margin: var(--mac-sidebar-inset);
+  margin-right: 0;
+  border-radius: var(--mac-r-sidebar);
+  background: var(--mac-sidebar-bg);
+  box-shadow: var(--mac-sidebar-shadow);
 }
 
 .search {
   width: 100%;
   height: 28px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
-  color: var(--text-primary);
+  border-radius: var(--mac-r-capsule);
+  background: var(--mac-fill);
+  color: var(--mac-label);
   font: inherit;
   outline: none;
 }
 
+.search::placeholder {
+  color: var(--mac-label-2);
+}
+
 .search:focus {
-  box-shadow: 0 0 0 3px var(--accent-muted);
+  box-shadow: var(--mac-focus-ring);
 }
 
 .account {
@@ -66,19 +75,19 @@
 .navGroup {
   display: grid;
   gap: 1px;
-  padding: 6px 0;
-  border-top: 1px solid var(--border);
+  padding: 5px 0;
 }
 
 .navItem {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 28px;
+  height: var(--mac-sidebar-row-h);
   padding: 0 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: none;
+  outline: none;
   color: inherit;
   font: inherit;
   text-align: left;
@@ -106,14 +115,17 @@
 .page {
   flex: 1;
   min-width: 0;
-  padding: 14px 24px 28px;
+  /* the page's name sits in the toolbar's band */
+  padding: 0 24px 28px;
   overflow-y: auto;
 }
 
 .page h2 {
-  margin: 0 0 16px;
-  font-size: 15px;
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  height: var(--mac-toolbar-h);
+  margin: 0;
+  font: var(--mac-t-headline);
 }
 
 .page h3 {

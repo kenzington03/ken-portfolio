@@ -11,7 +11,7 @@ const DEFAULTS = {
   focus: false,
   brightness: 1,
   appearance: 'dark',
-  accent: '#0a84ff',
+  accent: '#0091ff',
   nightShift: false,
   volume: 0.6,
   notifications: true,
@@ -21,7 +21,10 @@ const DEFAULTS = {
 
 function load() {
   try {
-    return { ...DEFAULTS, ...JSON.parse(window.localStorage.getItem(KEY) || '{}') };
+    const saved = { ...DEFAULTS, ...JSON.parse(window.localStorage.getItem(KEY) || '{}') };
+    // The old default blue (before macOS 26) becomes the new one.
+    if (saved.accent === '#0a84ff') saved.accent = DEFAULTS.accent;
+    return saved;
   } catch {
     return { ...DEFAULTS };
   }

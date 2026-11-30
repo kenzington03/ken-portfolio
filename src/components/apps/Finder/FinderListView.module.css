@@ -1,20 +1,22 @@
+/* Finder's list view, macOS 26: 24 pt rows, alternating, with an inset
+   rounded selection in the accent colour. Tokens: src/styles/macos26.css. */
+
 .listView {
   display: flex;
   flex-direction: column;
   min-width: 100%;
-  font-size: 13px;
+  font: var(--mac-t-body);
+  color: var(--mac-label);
 }
 
 .headerRow {
   display: grid;
   grid-template-columns: minmax(200px, 1.4fr) minmax(120px, 1fr) 120px;
   align-items: center;
-  height: 22px;
-  padding: 0 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.03);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  height: 28px;
+  padding: 0 20px;
+  box-shadow: inset 0 -1px 0 var(--mac-separator);
+  background: var(--mac-window-bg);
   position: sticky;
   top: 0;
   z-index: 1;
@@ -25,24 +27,30 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  height: 100%;
   padding: 0;
   border: none;
   background: transparent;
-  color: #8e8e93;
-  font-size: 11px;
-  font-weight: 500;
+  color: var(--mac-label-2);
+  font: var(--mac-t-subhead);
+  font-weight: 600;
   text-align: left;
-  cursor: pointer;
+  cursor: default;
   user-select: none;
+  outline: none;
 }
 
 .headerCell:hover {
-  color: #c0c0c0;
+  color: var(--mac-label);
+}
+
+.headerCell:focus-visible {
+  box-shadow: var(--mac-focus-ring);
 }
 
 .sortArrow {
   font-size: 8px;
-  color: #d0d0d0;
+  color: var(--mac-label);
 }
 
 .sortArrowMuted {
@@ -53,6 +61,7 @@
 .body {
   display: flex;
   flex-direction: column;
+  padding: 4px 10px 10px;
 }
 
 .row {
@@ -60,28 +69,31 @@
   grid-template-columns: minmax(200px, 1.4fr) minmax(120px, 1fr) 120px;
   align-items: center;
   width: 100%;
-  min-height: 28px;
-  height: 28px;
-  padding: 0 12px;
+  min-height: var(--mac-row-h);
+  height: var(--mac-row-h);
+  padding: 0 10px;
   border: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 6px;
   background: transparent;
-  color: #d0d0d0;
+  color: inherit;
+  font: inherit;
   text-align: left;
   cursor: default;
+  outline: none;
 }
 
-.row:hover {
-  background: rgba(255, 255, 255, 0.06);
+.row:nth-child(even) {
+  background: var(--mac-fill);
 }
 
-.rowSelected {
-  background: rgba(10, 132, 255, 0.28);
+.row:focus-visible {
+  box-shadow: var(--mac-focus-ring);
+}
+
+.rowSelected,
+.row.rowSelected:nth-child(even) {
+  background: var(--accent);
   color: #fff;
-}
-
-.rowSelected:hover {
-  background: rgba(10, 132, 255, 0.32);
 }
 
 .cell {
@@ -97,20 +109,19 @@
   gap: 8px;
 }
 
-.colTags {
-  color: #8e8e93;
-  font-size: 12px;
+.colTags,
+.colDate {
+  color: var(--mac-label-2);
 }
 
-.rowSelected .colTags {
-  color: rgba(255, 255, 255, 0.75);
+.rowSelected .colTags,
+.rowSelected .colDate {
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .colDate {
-  color: #8e8e93;
-  font-size: 12px;
   justify-content: flex-end;
-  padding-right: 4px;
+  font-variant-numeric: tabular-nums;
 }
 
 .iconWrap {
@@ -133,30 +144,4 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* ---------- Light appearance (Control Center) ---------- */
-:global(html[data-appearance='light']) .headerRow {
-  border-bottom-color: rgba(0, 0, 0, 0.1);
-  background: rgba(0, 0, 0, 0.02);
-}
-
-:global(html[data-appearance='light']) .headerCell,
-:global(html[data-appearance='light']) .colTags,
-:global(html[data-appearance='light']) .colDate {
-  color: rgba(0, 0, 0, 0.5);
-}
-
-:global(html[data-appearance='light']) .row {
-  border-bottom-color: rgba(0, 0, 0, 0.05);
-  color: rgba(0, 0, 0, 0.85);
-}
-
-:global(html[data-appearance='light']) .row:nth-child(even) {
-  background: rgba(0, 0, 0, 0.025);
-}
-
-:global(html[data-appearance='light']) .rowSelected {
-  background: #007aff;
-  color: #fff;
 }

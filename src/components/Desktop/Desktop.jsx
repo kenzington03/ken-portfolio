@@ -5,6 +5,7 @@ import { PORTFOLIO_ICON_SRC } from '../../data/funZone.jsx';
 import { MUSIC_PLAYER_ENABLED } from '../../hooks/useMusicPlayer.js';
 import { setSystem, useSystemSettings } from '../../hooks/useSystemSettings.js';
 import { wallpaperFor } from '../MenuBar/ControlCenter.jsx';
+import { useMenuExit } from '../../hooks/useMenuExit.js';
 import Wallpaper from './Wallpaper.jsx';
 import WindowLayer from '../Window/WindowLayer.jsx';
 import DesktopIcon from './DesktopIcon.jsx';
@@ -20,7 +21,7 @@ const DESKTOP_ICONS = [
   // Talking to Ken, never more than a click away: opens the brief.
   { id: 'talk', label: "Let's talk", action: 'talk', src: '/assets/icons/desktop-talk.svg' },
   // Who Ken is and how to reach him: one card, in Contacts.
-  { id: 'contact', label: 'About Ken', appId: 'contact', src: '/assets/icons/dock-contacts.webp' },
+  { id: 'contact', label: 'About Ken', appId: 'contact', src: '/assets/macos26/contacts.webp' },
   { id: 'resume', label: 'Resume', appId: 'pdfviewer', src: '/assets/icons/desktop-print.webp' },
   // Back to the hero, the start of the journey (App's IntroFlow listens).
   { id: 'start', label: 'Back to start', action: 'start', src: '/assets/icons/desktop-start.svg' },
@@ -76,6 +77,9 @@ export default function Desktop() {
   // Folders made from the right-click menu (this visit only).
   const [folders, setFolders] = useState([]);
   const sys = useSystemSettings();
+  // The menu fades out when it closes (macOS), so keep its contents while it does.
+  const menuFade = useMenuExit(contextMenu, contextMenu);
+  const shownMenu = menuFade.value;
 
   const getDefaultPosition = useCallback((index) => {
     const width = surfaceRef.current?.clientWidth ?? window.innerWidth;
@@ -186,7 +190,7 @@ export default function Desktop() {
     const id = `folder-${Date.now()}`;
     const x = Math.max(0, contextMenu.x - (surface?.left ?? 0) - ICON_W / 2);
     const y = Math.max(0, contextMenu.y - (surface?.top ?? 0) - ICON_H / 3);
-    setFolders((f) => [...f, { id, label: n === 1 ? 'untitled folder' : `untitled folder ${n}`, appId: 'folder', src: '/assets/icons/desktop-folder.webp' }]);
+    setFolders((f) => [...f, { id, label: n === 1 ? 'untitled folder' : `untitled folder ${n}`, appId: 'folder', src: '/assets/macos26/folder.webp' }]);
     setPositions((prev) => ({ ...prev, [id]: { x, y } }));
     setSelected(id);
   };
@@ -216,8 +220,19 @@ export default function Desktop() {
     const close = (e) => {
       if (!menuRef.current?.contains(e.target)) setContextMenu(null);
     };
+    // Escape closes the menu, and only the menu (not the window under it).
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      setContextMenu(null);
+    };
     window.addEventListener('pointerdown', close, true);
-    return () => window.removeEventListener('pointerdown', close, true);
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('pointerdown', close, true);
+      window.removeEventListener('keydown', onKey, true);
+    };
   }, [contextMenu]);
 
   const onContextMenu = (e) => {
@@ -274,20 +289,21 @@ export default function Desktop() {
           })}
         </div>
       </div>
-      {contextMenu && (
+      {menuFade.shown && shownMenu && (
         <div
           ref={menuRef}
-          className={styles.contextMenu}
-          style={{ top: contextMenu.y, left: contextMenu.x }}
+          className={`${styles.contextMenu} ${menuFade.leaving ? styles.menuLeaving : ''}`}
+          aria-hidden={menuFade.leaving || undefined}
+          style={{ top: shownMenu.y, left: shownMenu.x }}
           onClick={(e) => e.stopPropagation()}
         >
-          {contextMenu.folder ? (
+          {shownMenu.folder ? (
             <>
               <button
                 type="button"
                 className={styles.contextItem}
                 onClick={fromMenu(() => {
-                  const f = folders.find((x) => x.id === contextMenu.folder);
+                  const f = folders.find((x) => x.id === shownMenu.folder);
                   if (f) launchApp('folder', { title: f.label });
                 })}
               >
@@ -295,7 +311,7 @@ export default function Desktop() {
                 Open
               </button>
               <div className={styles.contextSep} />
-              <button type="button" className={styles.contextItem} onClick={() => trashFolder(contextMenu.folder)}>
+              <button type="button" className={styles.contextItem} onClick={() => trashFolder(shownMenu.folder)}>
                 <MenuGlyph name="trash" />
                 Move to Trash
               </button>

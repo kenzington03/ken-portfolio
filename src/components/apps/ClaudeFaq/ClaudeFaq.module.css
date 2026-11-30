@@ -8,9 +8,13 @@
 .sidebar {
   width: 200px;
   flex-shrink: 0;
-  background: rgba(0, 0, 0, 0.16);
-  border-right: 1px solid var(--glass-border);
-  padding: 16px 12px;
+  /* a floating sidebar, the traffic lights on it (Window's unified chrome) */
+  padding: calc(var(--mac-toolbar-h) - var(--mac-sidebar-inset) + 4px) 12px 12px;
+  margin: var(--mac-sidebar-inset);
+  margin-right: 0;
+  border-radius: var(--mac-r-sidebar);
+  background: var(--mac-sidebar-bg);
+  box-shadow: var(--mac-sidebar-shadow);
   display: flex;
   flex-direction: column;
 }
@@ -31,10 +35,9 @@
 }
 
 .recentsLabel {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
+  font: var(--mac-t-subhead);
+  font-weight: 600;
+  color: var(--mac-label-2);
   margin-bottom: 8px;
   padding: 0 4px;
 }
@@ -68,8 +71,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  height: var(--mac-toolbar-h);
+  padding: 0 16px;
+  box-shadow: inset 0 -1px 0 var(--mac-separator);
   font-size: 14px;
   font-weight: 500;
   flex-shrink: 0;

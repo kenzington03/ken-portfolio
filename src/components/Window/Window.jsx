@@ -7,6 +7,40 @@ import styles from './Window.module.css';
 const MIN_WIDTH = 480;
 const MIN_HEIGHT = 300;
 
+// Apps with a sidebar or a toolbar of their own: macOS 26 gives these the
+// larger corners and a 52 pt bar the app draws under (the lights sit over
+// its sidebar). Every other window has the plain 32 pt title bar.
+const UNIFIED_APPS = new Set(['finder', 'systempreferences', 'about', 'contact', 'claude']);
+const BAR_HEIGHT = { plain: 32, unified: 52 };
+// A window can leave the screen, but never so far that it cannot be caught.
+const KEEP_ON_SCREEN = 96;
+
+/** Where a window may be dragged to: under the menu bar, with part of its
+ *  title bar always in reach (coordinates are inside the windows layer,
+ *  which starts below the menu bar). */
+function clampPosition({ x, y }, width) {
+  if (typeof window === 'undefined') return { x, y };
+  const layerHeight = window.innerHeight - 24;
+  return {
+    x: Math.min(Math.max(x, KEEP_ON_SCREEN - width), window.innerWidth - KEEP_ON_SCREEN),
+    y: Math.min(Math.max(y, 0), layerHeight - 80 - BAR_HEIGHT.plain),
+  };
+}
+
+const TRAFFIC_GLYPHS = {
+  close: 'M4.4 4.4l5.2 5.2M9.6 4.4L4.4 9.6',
+  minimize: 'M3.8 7h6.4',
+  maximize: 'M4.1 4.1h4.3L4.1 8.4zM9.9 9.9H5.6l4.3-4.3z',
+};
+
+function TrafficGlyph({ name }) {
+  return (
+    <svg className={styles.trafficSymbol} viewBox="0 0 14 14" aria-hidden>
+      <path d={TRAFFIC_GLYPHS[name]} style={name === 'maximize' ? { strokeWidth: 0 } : { fill: 'none' }} />
+    </svg>
+  );
+}
+
 export default function Window({ win }) {
   const {
     activeWindowId,
@@ -25,6 +59,10 @@ export default function Window({ win }) {
   const [scaleReady, setScaleReady] = useState(!win.opening);
   const isActive = activeWindowId === win.id;
   const Component = win.component;
+  const unified = UNIFIED_APPS.has(win.appId);
+  // A window opened smaller than the usual minimum (Get Info, a game) may
+  // not be sized below how it opened.
+  const minSize = useRef({ width: Math.min(MIN_WIDTH, win.size.width), height: Math.min(MIN_HEIGHT, win.size.height) }).current;
 
   const syncOrigin = useCallback(() => {
     if (windowRef.current && win.animationOrigin) {
@@ -50,7 +88,20 @@ export default function Window({ win }) {
     if (win.closing) {
       syncOrigin();
     }
-  }, [win.opening, win.closing, win.animationOrigin, win.position, win.size, win.maximized, syncOrigin]);
+
+    // Minimising: the window shrinks into its own icon in the Dock (or the
+    // middle of the Dock, for an app that has no icon there).
+    if (win.minimizing) {
+      const target =
+        document.querySelector(`[data-dock-app="${win.appId}"]`) ?? document.querySelector('[data-cat-dock]');
+      const to = target?.getBoundingClientRect();
+      const from = el.getBoundingClientRect();
+      if (to) {
+        el.style.setProperty('--min-tx', `${to.left + to.width / 2 - (from.left + from.width / 2)}px`);
+        el.style.setProperty('--min-ty', `${to.top + to.height / 2 - (from.top + from.height / 2)}px`);
+      }
+    }
+  }, [win.minimizing, win.appId, win.opening, win.closing, win.animationOrigin, win.position, win.size, win.maximized, syncOrigin]);
 
   const setWindowRef = useCallback(
     (node) => {
@@ -64,7 +115,12 @@ export default function Window({ win }) {
 
   const onTitleMouseDown = useCallback(
     (e) => {
-      if (win.maximized || e.button !== 0) return;
+      if (win.maximized || e.button !== 0 || e.defaultPrevented) return;
+      // The bar is dragged; what sits in it (lights, toolbar buttons, a
+      // search field) is used.
+      if (e.target.closest('button, a, input, select, textarea, label, [role="button"], [data-no-drag]')) return;
+      const bar = windowRef.current?.getBoundingClientRect();
+      if (!bar || e.clientY - bar.top > BAR_HEIGHT[unified ? 'unified' : 'plain']) return;
       e.preventDefault();
       focusWindow(win.id);
 
@@ -73,10 +129,7 @@ export default function Window({ win }) {
       const { x, y } = win.position;
 
       const onMove = (ev) => {
-        updateWindowPosition(win.id, {
-          x: Math.max(0, x + ev.clientX - startX),
-          y: Math.max(24, y + ev.clientY - startY),
-        });
+        updateWindowPosition(win.id, clampPosition({ x: x + ev.clientX - startX, y: y + ev.clientY - startY }, win.size.width));
       };
 
       const onUp = () => {
@@ -87,7 +140,7 @@ export default function Window({ win }) {
       document.addEventListener('mousemove', onMove);
       document.addEventListener('mouseup', onUp);
     },
-    [win, focusWindow, updateWindowPosition]
+    [win, unified, focusWindow, updateWindowPosition]
   );
 
   const onResizeMouseDown = useCallback(
@@ -103,8 +156,9 @@ export default function Window({ win }) {
       const { width, height } = win.size;
 
       const onMove = (ev) => {
-        const dx = ev.clientX - startX;
-        const dy = ev.clientY - startY;
+        // An edge cannot be pulled past the screen's left side or the menu bar.
+        const dx = direction.includes('w') ? Math.max(ev.clientX - startX, -x) : ev.clientX - startX;
+        const dy = direction.includes('n') ? Math.max(ev.clientY - startY, -y) : ev.clientY - startY;
 
         let newX = x;
         let newY = y;
@@ -112,23 +166,23 @@ export default function Window({ win }) {
         let newH = height;
 
         if (direction.includes('e')) {
-          newW = Math.max(MIN_WIDTH, width + dx);
+          newW = Math.max(minSize.width, width + dx);
         }
         if (direction.includes('w')) {
-          const w = Math.max(MIN_WIDTH, width - dx);
+          const w = Math.max(minSize.width, width - dx);
           newX = x + (width - w);
           newW = w;
         }
         if (direction.includes('s')) {
-          newH = Math.max(MIN_HEIGHT, height + dy);
+          newH = Math.max(minSize.height, height + dy);
         }
         if (direction.includes('n')) {
-          const h = Math.max(MIN_HEIGHT, height - dy);
+          const h = Math.max(minSize.height, height - dy);
           newY = y + (height - h);
           newH = h;
         }
 
-        updateWindowPosition(win.id, { x: Math.max(0, newX), y: Math.max(24, newY) });
+        updateWindowPosition(win.id, { x: newX, y: Math.max(0, newY) });
         updateWindowSize(win.id, { width: newW, height: newH });
       };
 
@@ -140,7 +194,7 @@ export default function Window({ win }) {
       document.addEventListener('mousemove', onMove);
       document.addEventListener('mouseup', onUp);
     },
-    [win, focusWindow, updateWindowPosition, updateWindowSize]
+    [win, minSize, focusWindow, updateWindowPosition, updateWindowSize]
   );
 
   const onClose = useCallback(
@@ -211,13 +265,24 @@ export default function Window({ win }) {
   return (
     <div
       ref={setWindowRef}
-      className={`${styles.window} ${win.maximized ? styles.windowMaximized : ''} ${isActive ? styles.focused : styles.unfocused} ${animClass}`}
+      className={`${styles.window} ${unified ? styles.unified : ''} ${win.maximized ? styles.windowMaximized : ''} ${isActive ? styles.focused : styles.unfocused} ${animClass}`}
       style={style}
-      onMouseDown={() => focusWindow(win.id)}
+      data-window-chrome={unified ? 'unified' : 'plain'}
+      onMouseDown={(e) => {
+        focusWindow(win.id);
+        onTitleMouseDown(e);
+      }}
+      onDoubleClick={(e) => {
+        // A double-click on the bar zooms the window, as on the Mac.
+        const bar = windowRef.current?.getBoundingClientRect();
+        if (!bar || e.clientY - bar.top > BAR_HEIGHT[unified ? 'unified' : 'plain']) return;
+        if (e.target.closest('button, a, input, select, textarea, label, [role="button"], [data-no-drag]')) return;
+        toggleMaximize(win.id);
+      }}
       role="dialog"
       aria-label={win.title}
     >
-      <div className={styles.titlebar} data-window-titlebar onMouseDown={onTitleMouseDown}>
+      <div className={styles.titlebar} data-window-titlebar>
         <div className={styles.trafficLights}>
           <button
             type="button"
@@ -225,9 +290,7 @@ export default function Window({ win }) {
             aria-label="Close"
             onClick={onClose}
           >
-            <span className={styles.trafficSymbol} aria-hidden>
-              ×
-            </span>
+            <TrafficGlyph name="close" />
           </button>
           <button
             type="button"
@@ -238,9 +301,7 @@ export default function Window({ win }) {
               minimizeWindow(win.id);
             }}
           >
-            <span className={styles.trafficSymbol} aria-hidden>
-              −
-            </span>
+            <TrafficGlyph name="minimize" />
           </button>
           <button
             type="button"
@@ -251,9 +312,7 @@ export default function Window({ win }) {
               toggleMaximize(win.id);
             }}
           >
-            <span className={styles.trafficSymbol} aria-hidden>
-              ⤢
-            </span>
+            <TrafficGlyph name="maximize" />
           </button>
         </div>
         <span className={styles.title}>{win.title}</span>

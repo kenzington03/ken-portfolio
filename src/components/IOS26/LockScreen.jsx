@@ -118,7 +118,7 @@ export default function LockScreen({
           opacity: dragging || unlocked ? 0 : 1,
         }}
       />
-      <div className={styles.lockScrim} />
+      <div className={styles.lockScrim} style={unlocked ? { opacity: 0 } : undefined} />
       {/* the flashlight: the screen is lit from the top, as a phone shows it */}
       <div className={`${styles.torch} ${torch ? styles.torchOn : ''}`} />
       <StatusBar time={kit ? '9:41' : undefined} onTap={onStatusTap} />

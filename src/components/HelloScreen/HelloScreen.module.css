@@ -8,7 +8,7 @@
   background: #000;
   pointer-events: all;
   overflow: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+  font-family: var(--mac-font);
   transition: opacity 1s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -161,11 +161,12 @@
 .textPanel {
   max-width: 640px;
   padding: 28px 32px;
-  border-radius: 20px;
-  background: rgba(0, 0, 0, 0.62);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+  /* HUD glass: dark in both appearances (src/styles/macos26.css) */
+  border-radius: var(--mac-r-panel);
+  background: var(--mac-glass-hud);
+  backdrop-filter: var(--mac-glass-blur);
+  -webkit-backdrop-filter: var(--mac-glass-blur);
+  box-shadow: var(--mac-shadow-hud);
 }
 
 .subtitle {
@@ -215,4 +216,19 @@
 
 .cta:hover {
   background: rgba(255, 255, 255, 0.18);
+}
+
+.cta:focus-visible {
+  outline: none;
+  box-shadow: var(--mac-focus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gradientBg {
+    animation: none;
+  }
+}
+
+.helloScreen:focus {
+  outline: none;
 }

@@ -34,47 +34,35 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   width: 88px;
-  padding: 8px 4px;
-  border-radius: 8px;
-  border: 2px solid transparent;
+  padding: 6px 0;
+  border: 0;
   background: transparent;
   color: #fff; /* labels stay white on both appearances (the wallpaper is always photographic) */
   text-align: center;
-  transition: background 150ms ease, border-color 150ms ease;
   outline: none;
-  cursor: grab;
+  cursor: default;
   touch-action: none;
 }
 
-.iconButton:active {
-  cursor: grabbing;
+/* Selected, as Finder shows it on the desktop: a soft plate behind the
+   icon, the name on the accent colour. */
+.iconSelected .iconGraphic {
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.28);
+  border-radius: 4px;
 }
 
-.iconButton:hover,
-.trashIcon:hover {
-  background: rgba(255, 255, 255, 0.06);
+.iconSelected .iconLabel {
+  background: var(--accent);
+  text-shadow: none;
 }
 
-.iconButton:focus,
-.trashIcon:focus {
-  outline: none;
-}
-
-.iconButton:focus-visible,
-.trashIcon:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.iconSelected {
-  background: rgba(10, 132, 255, 0.12);
-  border-color: #0a84ff;
-}
-
-.iconSelected:hover {
-  background: rgba(10, 132, 255, 0.16);
+.iconButton:focus-visible .iconGraphic,
+.trashIcon:focus-visible .iconGraphic {
+  box-shadow: var(--mac-focus-ring);
+  border-radius: 6px;
 }
 
 .iconGraphic {
@@ -107,10 +95,14 @@
 }
 
 .iconLabel {
-  font-size: 12px;
-  line-height: 1.2;
-  word-break: break-word;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  /* a long name may run a little past the icon's cell before it wraps */
+  width: max-content;
+  max-width: 104px;
+  padding: 1px 4px 2px;
+  border-radius: 5px;
+  font: 500 12px/15px var(--mac-font);
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 4px rgba(0, 0, 0, 0.35);
 }
 
 .trashIcon {
@@ -125,59 +117,65 @@
   height: 48px;
 }
 
+/* The desktop's menu: the same glass menu as the menu bar's (tokens in
+   src/styles/macos26.css; item height, padding and separators measured
+   from NSMenu on macOS 26.7). */
 .contextMenu {
-  --menu-bg: rgba(38, 38, 40, 0.72);
-  --menu-text: rgba(255, 255, 255, 0.92);
-  --menu-sep: rgba(255, 255, 255, 0.1);
   position: fixed;
   z-index: 1500;
-  min-width: 236px;
-  padding: 5px;
+  min-width: 220px;
+  padding: var(--mac-menu-pad);
   display: flex;
   flex-direction: column;
-  border-radius: 10px;
-  background: var(--menu-bg);
-  backdrop-filter: blur(40px) saturate(180%);
-  -webkit-backdrop-filter: blur(40px) saturate(180%);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 12px 36px rgba(0, 0, 0, 0.45);
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  border-radius: var(--mac-r-menu);
+  background: var(--mac-glass-regular);
+  backdrop-filter: var(--mac-glass-blur);
+  -webkit-backdrop-filter: var(--mac-glass-blur);
+  box-shadow: var(--mac-shadow-menu);
+  font: var(--mac-t-body);
+  color: var(--mac-label);
 }
 
-:global(html[data-appearance='light']) .contextMenu {
-  --menu-bg: rgba(240, 240, 242, 0.78);
-  --menu-text: rgba(0, 0, 0, 0.88);
-  --menu-sep: rgba(0, 0, 0, 0.1);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.6), 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 12px 36px rgba(0, 0, 0, 0.22);
+/* Closing: a quick fade, as on the Mac (useMenuExit, src/hooks/useMenuExit.js). */
+.menuLeaving {
+  pointer-events: none;
+  animation: menuOut var(--mac-dur-menu-out) var(--mac-ease-standard) forwards;
+}
+
+@keyframes menuOut {
+  to {
+    opacity: 0;
+  }
 }
 
 .contextItem {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 7px;
-  height: 24px;
-  padding: 0 10px 0 22px;
+  gap: 6px;
+  height: var(--mac-menu-item-h);
+  /* a column for the tick, then the symbol, then the name */
+  padding: 0 var(--mac-menu-item-pad-x) 0 22px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--mac-r-menu-item);
   background: transparent;
-  color: var(--menu-text);
+  color: inherit;
   font: inherit;
-  font-size: 13px;
   text-align: left;
   cursor: default;
+  outline: none;
 }
 
 .contextItem:hover,
 .contextItem:focus-visible {
-  background: #0a84ff;
+  background: var(--accent);
   color: #fff;
-  outline: none;
 }
 
 .contextGlyph {
   flex: none;
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.2;
@@ -192,9 +190,10 @@
 }
 
 .contextSep {
+  flex: none;
   height: 1px;
-  margin: 5px 10px;
-  background: var(--menu-sep);
+  margin: 5px var(--mac-menu-item-pad-x);
+  background: var(--mac-separator);
 }
 
 .windows {

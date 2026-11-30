@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useOS } from '../../context/OSContext.jsx';
 import { useBattery } from '../../hooks/useBattery.js';
 import { useSystemSettings } from '../../hooks/useSystemSettings.js';
+import { useMenuExit } from '../../hooks/useMenuExit.js';
 import ControlCenter, { ControlCenterGlyph } from './ControlCenter.jsx';
 import styles from './MenuBar.module.css';
 
@@ -27,7 +28,7 @@ function BatteryIcon() {
   const low = pct <= 20 && !charging;
   const fill = Math.max(1.5, (pct / 100) * 19);
   return (
-    <span className={styles.battery} title={`Battery ${pct}%${charging ? ', charging' : ''}`} aria-hidden>
+    <span className={`${styles.status} ${styles.battery}`} title={`Battery ${pct}%${charging ? ', charging' : ''}`} aria-hidden>
       <span className={styles.batteryPct}>{pct}%</span>
       <svg className={styles.batteryGlyph} viewBox="0 0 27 13">
         <rect x="0.6" y="0.6" width="23.3" height="11.8" rx="3.4" fill="none" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.2" />
@@ -70,6 +71,7 @@ export default function MenuBar({ onOpenAchievements, onShutDown, onWorkWithMe }
   const { windows, activeWindowId, launchApp } = useOS();
   const [now, setNow] = useState(() => new Date());
   const [appleOpen, setAppleOpen] = useState(false);
+  const appleMenu = useMenuExit(appleOpen);
   const appleRef = useRef(null);
   const [ccOpen, setCcOpen] = useState(false);
   const ccRef = useRef(null);
@@ -80,12 +82,29 @@ export default function MenuBar({ onOpenAchievements, onShutDown, onWorkWithMe }
     const onDown = (e) => {
       if (!appleRef.current?.contains(e.target)) setAppleOpen(false);
     };
-    const onKey = (e) => e.key === 'Escape' && setAppleOpen(false);
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        // the menu only, not the window under it (see the capture listener below)
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        setAppleOpen(false);
+        appleRef.current?.querySelector('button')?.focus();
+        return;
+      }
+      // Up and down walk the menu, as on the Mac.
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      const items = [...(appleRef.current?.querySelectorAll('[role="menuitem"]') ?? [])];
+      if (!items.length) return;
+      e.preventDefault();
+      const at = items.indexOf(document.activeElement);
+      const next = e.key === 'ArrowDown' ? (at + 1) % items.length : (at <= 0 ? items.length : at) - 1;
+      items[next].focus();
+    };
     window.addEventListener('pointerdown', onDown);
-    window.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
     return () => {
       window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
     };
   }, [appleOpen]);
 
@@ -126,8 +145,12 @@ export default function MenuBar({ onOpenAchievements, onShutDown, onWorkWithMe }
               <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
             </svg>
           </button>
-          {appleOpen && (
-            <div className={styles.appleMenu} role="menu">
+          {appleMenu.shown && (
+            <div
+              className={`${styles.appleMenu} ${appleMenu.leaving ? styles.menuLeaving : ''}`}
+              role="menu"
+              aria-hidden={appleMenu.leaving || undefined}
+            >
               <button type="button" role="menuitem" onClick={runApple(() => launchApp('about'))}>
                 About This Mac
               </button>
@@ -144,8 +167,8 @@ export default function MenuBar({ onOpenAchievements, onShutDown, onWorkWithMe }
             </div>
           )}
         </div>
+        <span className={styles.appName}>{activeAppName}</span>
       </div>
-      <div className={styles.center}>{activeAppName}</div>
       <div className={styles.right}>
         {/* The same brief as on the way in: what can Ken design for you? */}
         {onWorkWithMe && (
@@ -154,10 +177,6 @@ export default function MenuBar({ onOpenAchievements, onShutDown, onWorkWithMe }
             Work with me
           </button>
         )}
-        <span className={`${styles.wifi} ${sys.wifi ? '' : styles.wifiOff}`} title={sys.wifi ? 'Wi-Fi' : 'Wi-Fi: Off'} aria-hidden>
-          <WifiGlyph />
-        </span>
-        <BatteryIcon />
         {onOpenAchievements && (
           <button
             type="button"
@@ -169,6 +188,10 @@ export default function MenuBar({ onOpenAchievements, onShutDown, onWorkWithMe }
             <TrophyGlyph />
           </button>
         )}
+        <BatteryIcon />
+        <span className={`${styles.status} ${sys.wifi ? '' : styles.wifiOff}`} title={sys.wifi ? 'Wi-Fi' : 'Wi-Fi: Off'} aria-hidden>
+          <WifiGlyph />
+        </span>
         <button
           ref={ccRef}
           type="button"

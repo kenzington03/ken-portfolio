@@ -1,0 +1,167 @@
+/* macOS 26 "Tahoe" chrome tokens: the one place for the desktop's glass,
+   radii, shadows, type and metrics. The phone's twin is
+   src/components/IOS26/tokens.css; system colours and the Liquid Glass
+   numbers are the same values in both, so Mac and iPhone read as one
+   generation.
+
+   Where each value comes from:
+   [M] measured on macOS 26.7.2 through AppKit (NSWindow, NSMenu, NSColor,
+       NSFont), offscreen
+   [H] Apple's Human Interface Guidelines
+   [K] Apple's iOS 26 Figma kit, as read into IOS26/tokens.css
+   [U] unconfirmed: Apple publishes no number; matched by eye */
+
+:root {
+  /* ── Type: SF Pro where the system has it ── */
+  --mac-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro', 'SF Pro Display', 'Helvetica Neue',
+    'Segoe UI', Roboto, sans-serif;
+  --mac-font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  /* macOS text styles, size/line [H] */
+  --mac-t-large-title: 26px/32px var(--mac-font);
+  --mac-t-title1: 22px/26px var(--mac-font);
+  --mac-t-title2: 17px/22px var(--mac-font);
+  --mac-t-title3: 15px/20px var(--mac-font);
+  --mac-t-headline: 700 13px/16px var(--mac-font);
+  --mac-t-body: 13px/16px var(--mac-font); /* system 13, menus 13, title bar 13 bold [M] */
+  --mac-t-callout: 12px/15px var(--mac-font);
+  --mac-t-subhead: 11px/14px var(--mac-font); /* small system, tooltips [M] */
+  --mac-t-footnote: 10px/13px var(--mac-font);
+
+  /* ── Metrics ── */
+  --mac-menubar-h: 24px; /* [H] */
+  --mac-titlebar-h: 32px; /* plain title bar [M] */
+  --mac-toolbar-h: 52px; /* unified toolbar: lights centred 26 down [M] */
+  --mac-traffic: 14px; /* [M] */
+  --mac-traffic-gap: 9px; /* 23 centre to centre [M] */
+  --mac-traffic-inset: 9px; /* plain title bar, left and top [M] */
+  --mac-traffic-inset-toolbar: 19px; /* toolbar window [M] */
+  --mac-title-x: 84px; /* title text, left aligned after the lights [M] */
+  --mac-control-h: 24px; /* push button, search field, segmented [M] */
+  --mac-row-h: 24px; /* table and menu rows [M] */
+  --mac-sidebar-row-h: 28px; /* [U] */
+  --mac-menu-item-h: 24px; /* [M] */
+  --mac-menu-pad: 5px; /* [M] */
+  --mac-menu-item-pad-x: 11px; /* 16 from the menu's edge to its text [M] */
+  --mac-menu-sep-h: 11px; /* [M] */
+
+  /* ── Radii ── */
+  --mac-r-window: 16px; /* title bar only [M] */
+  --mac-r-window-toolbar: 26px; /* toolbar windows [M] */
+  --mac-sidebar-inset: 8px; /* floating sidebar [U] */
+  --mac-r-sidebar: calc(var(--mac-r-window-toolbar) - var(--mac-sidebar-inset)); /* concentric */
+  --mac-r-menu: 13px; /* [U] */
+  --mac-r-menu-item: calc(var(--mac-r-menu) - var(--mac-menu-pad)); /* concentric */
+  --mac-r-control: 6px; /* [U] */
+  --mac-r-card: 12px; /* [U] */
+  --mac-r-panel: 22px; /* Control Center modules, notification banners [U] */
+  --mac-r-capsule: 999px;
+
+  /* ── System colours, dark [M], the same as the phone's [K] ── */
+  --mac-blue: #0091ff;
+  --mac-red: #ff4245;
+  --mac-orange: #ff9230;
+  --mac-yellow: #ffd600;
+  --mac-green: #30d158;
+  --mac-label: rgba(255, 255, 255, 0.85);
+  --mac-label-2: rgba(255, 255, 255, 0.55);
+  --mac-label-3: rgba(255, 255, 255, 0.25);
+  --mac-label-4: rgba(255, 255, 255, 0.1);
+  --mac-separator: rgba(255, 255, 255, 0.1);
+  --mac-window-bg: #1e1e1e;
+  --mac-fill: rgba(255, 255, 255, 0.07); /* controls at rest; the phone's glass fill [K] */
+  --mac-fill-hover: rgba(255, 255, 255, 0.11);
+  --mac-fill-pressed: rgba(255, 255, 255, 0.16);
+  --mac-selection-neutral: rgba(255, 255, 255, 0.12); /* sidebar row [U] */
+
+  /* Traffic lights. Lit colours [U] (AppKit only draws them for a key
+     window on screen); the unlit disc is measured. */
+  --mac-traffic-close: #ff5f57;
+  --mac-traffic-min: #febc2e;
+  --mac-traffic-zoom: #28c840;
+  --mac-traffic-off: #525252; /* [M] */
+  --mac-traffic-off-edge: rgba(255, 255, 255, 0.06);
+  --mac-traffic-glyph: rgba(0, 0, 0, 0.55);
+
+  /* ── Liquid Glass ── */
+  --mac-glass-blur: blur(30px) saturate(180%); /* 30px: the phone's Dock [K] */
+  /* Clear glass (the Dock): mostly the wallpaper. */
+  --mac-glass-clear: rgba(22, 22, 24, 0.32);
+  /* Regular glass (menus, Control Center, Spotlight, tooltips): legible. */
+  --mac-glass-regular: rgba(34, 34, 36, 0.72);
+  /* For visitors who ask for less transparency. */
+  --mac-glass-solid: #2a2a2c;
+  /* The rim: a bright hairline inside, a dark one outside, light from above. */
+  --mac-glass-rim: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    0 0 0 0.5px rgba(0, 0, 0, 0.45);
+  --mac-glass-shadow: 0 8px 40px rgba(0, 0, 0, 0.2); /* [K] */
+  --mac-shadow-menu: var(--mac-glass-rim), 0 10px 36px rgba(0, 0, 0, 0.36);
+  /* HUD glass (volume, Shut Down): dark in both appearances, as AppKit's HUD
+     material is. Fill and rim are the dark regular glass's [U]. */
+  --mac-glass-hud: rgba(34, 34, 36, 0.72);
+  --mac-shadow-hud: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16), inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    0 0 0 0.5px rgba(0, 0, 0, 0.45), 0 30px 80px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --mac-shadow-panel: var(--mac-glass-rim), var(--mac-glass-shadow), 0 2px 8px rgba(0, 0, 0, 0.18);
+
+  /* ── Windows ── */
+  --mac-window-edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18), 0 0 0 0.5px rgba(0, 0, 0, 0.7);
+  --mac-shadow-window-key: var(--mac-window-edge), 0 22px 60px rgba(0, 0, 0, 0.5), 0 4px 14px rgba(0, 0, 0, 0.3); /* [U] */
+  --mac-shadow-window: var(--mac-window-edge), 0 10px 30px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.2); /* [U] */
+  --mac-sidebar-bg: rgba(255, 255, 255, 0.055);
+  --mac-sidebar-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 2px 12px rgba(0, 0, 0, 0.22);
+
+  /* ── Focus ── */
+  --mac-focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent); /* [U] */
+
+  /* ── Motion [U]: Apple publishes no timings ── */
+  --mac-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --mac-ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --mac-ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --mac-dur-menu-out: 180ms;
+  --mac-dur-pop: 200ms;
+}
+
+html[data-appearance='light'] {
+  --mac-blue: #0088ff;
+  --mac-red: #ff383c;
+  --mac-orange: #ff8d28;
+  --mac-yellow: #ffcc00;
+  --mac-green: #34c759;
+  --mac-label: rgba(0, 0, 0, 0.85);
+  --mac-label-2: rgba(0, 0, 0, 0.5);
+  --mac-label-3: rgba(0, 0, 0, 0.26);
+  --mac-label-4: rgba(0, 0, 0, 0.1);
+  --mac-separator: rgba(0, 0, 0, 0.1);
+  --mac-window-bg: #ffffff;
+  --mac-fill: rgba(0, 0, 0, 0.05);
+  --mac-fill-hover: rgba(0, 0, 0, 0.08);
+  --mac-fill-pressed: rgba(0, 0, 0, 0.12);
+  --mac-selection-neutral: rgba(0, 0, 0, 0.09);
+
+  --mac-traffic-off: #e3e3e3; /* [M] */
+  --mac-traffic-off-edge: rgba(0, 0, 0, 0.06);
+
+  --mac-glass-clear: rgba(255, 255, 255, 0.3);
+  --mac-glass-regular: rgba(246, 246, 248, 0.74);
+  --mac-glass-solid: #f2f2f4;
+  --mac-glass-rim: inset 0 0 0 0.5px rgba(255, 255, 255, 0.7), inset 0 1px 0 0 rgba(255, 255, 255, 0.8),
+    0 0 0 0.5px rgba(0, 0, 0, 0.12);
+  --mac-shadow-menu: var(--mac-glass-rim), 0 10px 36px rgba(0, 0, 0, 0.18);
+  --mac-shadow-panel: var(--mac-glass-rim), var(--mac-glass-shadow), 0 2px 8px rgba(0, 0, 0, 0.08);
+
+  --mac-window-edge: 0 0 0 0.5px rgba(0, 0, 0, 0.22);
+  --mac-shadow-window-key: var(--mac-window-edge), 0 22px 60px rgba(0, 0, 0, 0.28), 0 4px 14px rgba(0, 0, 0, 0.12);
+  --mac-shadow-window: var(--mac-window-edge), 0 10px 30px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.08);
+  --mac-sidebar-bg: rgba(0, 0, 0, 0.035);
+  --mac-sidebar-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+/* Less transparency: the glass goes solid, everywhere at once. */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  html[data-appearance='light'] {
+    --mac-glass-blur: none;
+    --mac-glass-clear: var(--mac-glass-solid);
+    --mac-glass-regular: var(--mac-glass-solid);
+    --mac-glass-hud: #2a2a2c;
+  }
+}

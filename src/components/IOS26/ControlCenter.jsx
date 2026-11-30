@@ -112,9 +112,9 @@ export default function ControlCenter({ open, onClose, theme, onTheme, brightnes
               <span className={styles.chip} style={{ right: 15, top: 13, width: 40, height: 40, pointerEvents: 'none' }}>
                 <Glyph name="airplay" size={22} />
               </span>
-              <div className={styles.trackName} style={{ position: 'absolute', left: 14, top: 74 }}>Spotify</div>
-              <div className={styles.trackName} style={{ position: 'absolute', left: 14, top: 92 }}>Tap to open</div>
-              <div style={{ position: 'absolute', left: 0, right: 0, bottom: 14, display: 'flex', justifyContent: 'space-around', alignItems: 'center', padding: '0 20px' }}>
+              <div className={styles.trackName} style={{ position: 'absolute', left: 14, top: 70 }}>Spotify</div>
+              <div className={styles.trackName} style={{ position: 'absolute', left: 14, top: 88 }}>Tap to open</div>
+              <div style={{ position: 'absolute', left: 0, right: 0, bottom: 8, display: 'flex', justifyContent: 'space-around', alignItems: 'center', padding: '0 20px' }}>
                 {[['backward', 22, 'Previous'], ['play', 26, 'Play'], ['forward', 22, 'Next']].map(([g, sz, l]) => (
                   <button key={g} type="button" aria-label={l} onClick={() => onOpenApp({ appKey: 'spotify', label: 'Spotify', custom: 'spotify' })} style={{ border: 0, background: 'none', color: 'inherit', padding: 6, cursor: 'pointer' }}>
                     <Glyph name={g} size={sz} />

@@ -1,61 +1,70 @@
+/* Finder, macOS 26: a floating sidebar the traffic lights sit on, and a
+   52 pt toolbar of glass capsules; the window draws both under its bar (see
+   Window's "unified" chrome). Tokens: src/styles/macos26.css. */
+
 .finder {
   display: flex;
   height: 100%;
   min-height: 0;
   background: transparent;
+  color: var(--mac-label);
+  font: var(--mac-t-body);
 }
 
 .sidebar {
   width: 200px;
   flex-shrink: 0;
-  background: rgba(0, 0, 0, 0.16);
-  border-right: 1px solid var(--glass-border);
-  padding: 8px 0 12px;
+  margin: var(--mac-sidebar-inset);
+  margin-right: 0;
+  /* room for the traffic lights */
+  padding: calc(var(--mac-toolbar-h) - var(--mac-sidebar-inset)) 8px 10px;
+  border-radius: var(--mac-r-sidebar);
+  background: var(--mac-sidebar-bg);
+  box-shadow: var(--mac-sidebar-shadow);
   overflow-y: auto;
+  scrollbar-width: none;
 }
 
 .sidebarSection {
-  font-size: 11px;
+  font: var(--mac-t-subhead);
   font-weight: 600;
-  color: #6b6b6b;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  padding: 10px 12px 4px 16px;
+  color: var(--mac-label-2);
+  padding: 6px 8px 5px;
 }
 
 .sidebarDivider {
-  height: 1px;
-  margin: 8px 12px;
-  background: rgba(255, 255, 255, 0.06);
+  height: 10px;
 }
 
 .sidebarItem {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   width: 100%;
-  height: 28px;
-  padding: 0 12px 0 16px;
+  height: var(--mac-sidebar-row-h);
+  padding: 0 8px;
   text-align: left;
-  font-size: 13px;
-  color: #d0d0d0;
+  font: inherit;
+  color: var(--mac-label);
   background: transparent;
   border: none;
-  cursor: pointer;
+  border-radius: 8px;
+  cursor: default;
+  outline: none;
 }
 
 .sidebarIcon {
   flex-shrink: 0;
-  color: #8e8e93;
+  color: var(--accent);
 }
 
-.sidebarItem:hover {
-  background: rgba(255, 255, 255, 0.04);
+.sidebarItem:focus-visible {
+  box-shadow: var(--mac-focus-ring);
 }
 
+/* The Mac's sidebar selection: a neutral rounded row, the text unchanged. */
 .sidebarItemActive {
-  background: rgba(10, 132, 255, 0.25);
-  color: #0a84ff;
+  background: var(--mac-selection-neutral);
 }
 
 .main {
@@ -69,14 +78,19 @@
 
 .toolbar {
   display: grid;
-  grid-template-columns: auto auto 1fr;
+  grid-template-columns: auto auto auto 1fr;
   align-items: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 12px;
-  background: rgba(255, 255, 255, 0.03);
-  border-bottom: 1px solid var(--glass-border);
+  gap: 10px;
+  height: var(--mac-toolbar-h);
+  padding: 0 8px 0 10px;
   flex-shrink: 0;
+}
+
+.toolbarTitle {
+  font: var(--mac-t-headline);
+  padding: 0 4px;
+  white-space: nowrap;
+  user-select: none;
 }
 
 .filterStrip {
@@ -84,44 +98,44 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 8px 12px;
-  background: rgba(255, 255, 255, 0.03);
-  border-bottom: 1px solid var(--glass-border);
+  padding: 0 12px 8px;
   flex-shrink: 0;
 }
 
-.toolbarNav {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
+/* A toolbar group: one glass capsule holding its buttons. */
+.toolbarNav,
 .toolbarViews {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 2px;
+  height: 36px;
+  padding: 0 4px;
+  border-radius: var(--mac-r-capsule);
+  background: var(--mac-fill);
+  box-shadow: inset 0 0 0 0.5px var(--mac-label-4);
 }
 
 .toolbarRight {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
 .toolBtn {
-  width: 28px;
-  height: 26px;
+  width: 32px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 5px;
+  border-radius: var(--mac-r-capsule);
   background: transparent;
   border: none;
-  color: #8e8e93;
+  color: var(--mac-label);
   padding: 0;
+  cursor: default;
+  outline: none;
 }
 
 .toolIcon {
@@ -129,34 +143,44 @@
 }
 
 .toolBtn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
-  color: #c0c0c0;
+  background: var(--mac-fill-hover);
+}
+
+.toolBtn:active:not(:disabled) {
+  background: var(--mac-fill-pressed);
+}
+
+.toolBtn:focus-visible {
+  box-shadow: var(--mac-focus-ring);
 }
 
 .toolBtn:disabled {
-  color: #4a4a4a;
-  cursor: default;
+  color: var(--mac-label-3);
 }
 
 .toolBtnActive {
-  background: rgba(255, 255, 255, 0.12);
-  color: #d0d0d0;
+  background: var(--mac-fill-pressed);
 }
 
 .searchWrap {
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 160px;
-  height: 26px;
-  padding: 0 10px;
-  background: #3a3a3e;
-  border-radius: 999px;
+  width: 180px;
+  height: 36px;
+  padding: 0 12px;
+  background: var(--mac-fill);
+  box-shadow: inset 0 0 0 0.5px var(--mac-label-4);
+  border-radius: var(--mac-r-capsule);
   flex-shrink: 0;
 }
 
+.searchWrap:focus-within {
+  box-shadow: var(--mac-focus-ring);
+}
+
 .searchIcon {
-  color: #6b6b6b;
+  color: var(--mac-label-2);
   flex-shrink: 0;
 }
 
@@ -165,13 +189,17 @@
   min-width: 0;
   border: none;
   background: transparent;
-  color: #d0d0d0;
-  font-size: 13px;
+  color: var(--mac-label);
+  font: inherit;
   outline: none;
 }
 
 .search::placeholder {
-  color: #6b6b6b;
+  color: var(--mac-label-2);
+}
+
+.search::-webkit-search-cancel-button {
+  -webkit-appearance: none;
 }
 
 .content {
@@ -205,7 +233,7 @@
   aspect-ratio: 4 / 3;
   padding: 0;
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--mac-r-card);
   overflow: hidden;
   cursor: pointer;
   background: #232327;
@@ -238,7 +266,7 @@
 }
 
 .projectCardSelected {
-  border-color: #0a84ff;
+  border-color: var(--accent);
 }
 
 .cardBody {
@@ -287,8 +315,8 @@
 .emptyState {
   padding: 32px;
   text-align: center;
-  color: #6b6b6b;
-  font-size: 14px;
+  color: var(--mac-label-2);
+  font-size: 13px;
 }
 
 .content::-webkit-scrollbar {
@@ -309,52 +337,11 @@
   background: transparent;
 }
 
-/* ---------- Light appearance (Control Center) ---------- */
-:global(html[data-appearance='light']) .sidebar {
-  background: rgba(0, 0, 0, 0.04);
+/* Light: the tokens carry it; only the scrollbar's tint is its own. */
+:global(html[data-appearance='light']) .content:hover {
+  scrollbar-color: rgba(0, 0, 0, 0.25) transparent;
 }
 
-:global(html[data-appearance='light']) .sidebarSection,
-:global(html[data-appearance='light']) .toolBtn:disabled {
-  color: rgba(0, 0, 0, 0.4);
-}
-
-:global(html[data-appearance='light']) .sidebarDivider {
-  background: rgba(0, 0, 0, 0.08);
-}
-
-:global(html[data-appearance='light']) .sidebarItem {
-  color: rgba(0, 0, 0, 0.85);
-}
-
-:global(html[data-appearance='light']) .sidebarItem:hover {
-  background: rgba(0, 0, 0, 0.05);
-}
-
-:global(html[data-appearance='light']) .sidebarItemActive {
-  background: rgba(0, 122, 255, 0.14);
-  color: #007aff;
-}
-
-:global(html[data-appearance='light']) .toolBtn,
-:global(html[data-appearance='light']) .sidebarIcon {
-  color: rgba(0, 0, 0, 0.55);
-}
-
-:global(html[data-appearance='light']) .toolBtn:hover:not(:disabled),
-:global(html[data-appearance='light']) .toolBtnActive {
-  background: rgba(0, 0, 0, 0.07);
-  color: rgba(0, 0, 0, 0.85);
-}
-
-:global(html[data-appearance='light']) .searchWrap {
-  background: rgba(0, 0, 0, 0.06);
-}
-
-:global(html[data-appearance='light']) .search {
-  color: rgba(0, 0, 0, 0.85);
-}
-
-:global(html[data-appearance='light']) .content {
-  background: #fff;
+:global(html[data-appearance='light']) .content:hover::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.25);
 }

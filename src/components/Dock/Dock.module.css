@@ -1,3 +1,6 @@
+/* The Dock, macOS 26: a slab of clear Liquid Glass, icons that stay solid.
+   Glass, rim, radii and type come from src/styles/macos26.css. */
+
 .dockWrap {
   position: fixed;
   bottom: 8px;
@@ -10,20 +13,16 @@
 .dock {
   display: flex;
   align-items: flex-end;
-  gap: 6px;
+  gap: 2px; /* Apple's icons carry their own margin */
   height: 62px;
-  padding: 6px 8px;
-  background: rgba(30, 30, 32, 0.45);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  border: 0.5px solid rgba(255, 255, 255, 0.2);
-  border-radius: 20px;
+  padding: 7px 8px;
+  background: var(--mac-glass-clear);
+  backdrop-filter: var(--mac-glass-blur);
+  -webkit-backdrop-filter: var(--mac-glass-blur);
+  border-radius: 22px;
   pointer-events: auto;
-  box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.35),
-    0 0 0 0.5px rgba(0, 0, 0, 0.4),
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.18);
-  /* icons magnify past the top edge, like real macOS, the bar itself never resizes */
+  box-shadow: var(--mac-shadow-panel);
+  /* icons magnify past the top edge; the slab itself never grows taller */
   overflow: visible;
 }
 
@@ -46,24 +45,46 @@
   width: 48px;
   height: 48px;
   flex-shrink: 0;
-  outline: none;
   border: none;
   background: transparent;
   padding: 0;
-}
-
-.itemBtn:focus {
+  cursor: default;
   outline: none;
 }
 
 .itemBtn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  box-shadow: var(--mac-focus-ring);
 }
 
-.itemBtnDecorative {
-  cursor: default;
-  opacity: 0.85;
+/* One hop when an app is opened from the Dock. */
+.icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bounce {
+  animation: dockBounce 640ms both;
+}
+
+/* A thrown arc: quadratic out on the way up, quadratic in on the way down
+   (gravity), so it neither hangs at the top nor lands softly. */
+@keyframes dockBounce {
+  0%,
+  100% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.5, 1, 0.89, 1);
+  }
+  50% {
+    transform: translateY(-22px);
+    animation-timing-function: cubic-bezier(0.11, 0, 0.5, 0);
+  }
+}
+
+/* Art drawn edge to edge sits on Apple's icon grid (824 of 1024), so it is
+   the same size as the system's icons beside it. */
+.bleed {
+  padding: 9.77%;
 }
 
 .pulse {
@@ -73,10 +94,10 @@
 @keyframes portfolioPulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(10, 132, 255, 0.35);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 35%, transparent);
   }
   50% {
-    box-shadow: 0 0 14px 4px rgba(10, 132, 255, 0.45);
+    box-shadow: 0 0 14px 4px color-mix(in srgb, var(--accent) 45%, transparent);
   }
 }
 
@@ -89,58 +110,54 @@
   pointer-events: none;
 }
 
+/* Open: a small dot under the icon, inside the slab. */
 .running {
   position: absolute;
-  bottom: -5px;
+  bottom: -5.5px;
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--text-secondary);
+  background: var(--mac-label);
 }
 
-/* Name tooltip: macOS only shows a dock item's name on hover, in a small
-   translucent pill above the icon (not as a permanent caption). */
+/* The name, on hover only: a small glass label above the icon. No blur of
+   its own (nine hidden blur layers would cost more than they show). */
 .label {
   position: absolute;
-  bottom: calc(100% + 10px);
+  bottom: calc(100% + 14px);
   left: 50%;
   transform: translateX(-50%);
-  padding: 3px 10px;
-  font-size: 13px;
-  line-height: 1.3;
-  color: rgba(255, 255, 255, 0.92);
+  padding: 4px 10px;
+  font: var(--mac-t-body);
+  color: var(--mac-label);
   white-space: nowrap;
-  background: rgba(40, 40, 42, 0.72);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 0.5px solid rgba(255, 255, 255, 0.15);
-  border-radius: 6px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  background: color-mix(in srgb, var(--mac-glass-solid) 92%, transparent);
+  border-radius: var(--mac-r-capsule);
+  box-shadow: var(--mac-glass-rim), 0 4px 14px rgba(0, 0, 0, 0.22);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.1s ease;
 }
 
-.item:hover .label {
+.item:hover .label,
+.itemBtn:focus-visible + .label {
   opacity: 1;
 }
 
 .nudgeTooltip {
   position: absolute;
-  bottom: calc(100% + 4px);
+  bottom: calc(100% + 44px);
   left: 50%;
   transform: translateX(-50%);
-  padding: 6px 10px;
-  font-size: 11px;
-  line-height: 1.3;
+  padding: 4px 10px;
+  font: var(--mac-t-subhead);
   white-space: nowrap;
-  background: rgba(0, 0, 0, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  color: #fff;
+  color: var(--mac-label);
+  background: color-mix(in srgb, var(--mac-glass-solid) 92%, transparent);
+  border-radius: var(--mac-r-capsule);
+  box-shadow: var(--mac-glass-rim), 0 4px 14px rgba(0, 0, 0, 0.22);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.15s;
+  transition: opacity 150ms;
   z-index: 2;
 }
 
@@ -150,91 +167,81 @@
 
 .divider {
   width: 1px;
-  height: 40px;
-  margin: 0 4px;
-  background: rgba(255, 255, 255, 0.22);
+  height: 38px;
+  margin: 0 7px;
+  background: var(--mac-label-3);
   align-self: center;
 }
 
-/* ---------- Light appearance (Control Center) ---------- */
-:global(html[data-appearance='light']) .dock {
-  background: rgba(255, 255, 255, 0.38);
-  border-color: rgba(255, 255, 255, 0.6);
-}
-
-:global(html[data-appearance='light']) .label {
-  background: rgba(246, 246, 248, 0.86);
-  border-color: rgba(0, 0, 0, 0.1);
-  color: rgba(0, 0, 0, 0.85);
-}
-
-:global(html[data-appearance='light']) .running {
-  background: rgba(0, 0, 0, 0.6);
-}
-
-/* The icon's menu: above it, the Mac's menu material. */
+/* The icon's menu: above it, the same menu as everywhere else. */
 .menu {
   position: fixed;
   z-index: 10005;
   min-width: 180px;
-  padding: 5px;
+  padding: var(--mac-menu-pad);
   display: flex;
   flex-direction: column;
-  border-radius: 10px;
-  background: rgba(38, 38, 40, 0.78);
-  backdrop-filter: blur(40px) saturate(180%);
-  -webkit-backdrop-filter: blur(40px) saturate(180%);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 12px 36px rgba(0, 0, 0, 0.45);
+  border-radius: var(--mac-r-menu);
+  background: var(--mac-glass-regular);
+  backdrop-filter: var(--mac-glass-blur);
+  -webkit-backdrop-filter: var(--mac-glass-blur);
+  box-shadow: var(--mac-shadow-menu);
   transform: translate(-50%, -100%);
-  font: 13px -apple-system, BlinkMacSystemFont, sans-serif;
+  font: var(--mac-t-body);
+  color: var(--mac-label);
+}
+
+/* Opens at once, fades out quickly, as on the Mac. */
+.menuLeaving {
+  pointer-events: none;
+  animation: menuOut var(--mac-dur-menu-out) var(--mac-ease-standard) forwards;
+}
+
+@keyframes menuOut {
+  to {
+    opacity: 0;
+  }
 }
 
 .menuTitle {
-  padding: 3px 10px 5px;
+  display: flex;
+  align-items: center;
+  height: var(--mac-menu-item-h);
+  padding: 0 var(--mac-menu-item-pad-x);
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.5);
+  font-size: 11px;
+  color: var(--mac-label-2);
 }
 
 .menu button {
-  height: 22px;
-  padding: 0 10px;
+  height: var(--mac-menu-item-h);
+  padding: 0 var(--mac-menu-item-pad-x);
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--mac-r-menu-item);
   background: transparent;
-  color: rgba(255, 255, 255, 0.92);
+  color: inherit;
   font: inherit;
   text-align: left;
   cursor: default;
+  outline: none;
 }
 
-.menu button:hover {
-  background: #0a84ff;
+.menu button:hover,
+.menu button:focus-visible {
+  background: var(--accent);
   color: #fff;
 }
 
 .menuSep {
+  flex: none;
   height: 1px;
-  margin: 5px 10px;
-  background: rgba(255, 255, 255, 0.1);
+  margin: 5px var(--mac-menu-item-pad-x);
+  background: var(--mac-separator);
 }
 
-:global(html[data-appearance='light']) .menu {
-  background: rgba(240, 240, 242, 0.82);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.6), 0 0 0 0.5px rgba(0, 0, 0, 0.18), 0 12px 36px rgba(0, 0, 0, 0.22);
-}
-
-:global(html[data-appearance='light']) .menu button {
-  color: rgba(0, 0, 0, 0.88);
-}
-
-:global(html[data-appearance='light']) .menu button:hover {
-  color: #fff;
-}
-
-:global(html[data-appearance='light']) .menuTitle {
-  color: rgba(0, 0, 0, 0.45);
-}
-
-:global(html[data-appearance='light']) .menuSep {
-  background: rgba(0, 0, 0, 0.1);
+@media (prefers-reduced-motion: reduce) {
+  .bounce,
+  .pulse {
+    animation: none;
+  }
 }

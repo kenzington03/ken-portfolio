@@ -47,6 +47,20 @@ export default function LaptopHint() {
     remember();
     setOpen(false);
   };
+  // Scrolling on into the story is the answer "continue here": it steps aside,
+  // so it is never sitting on the iPhone when it turns over at the end.
+  useEffect(() => {
+    if (!open) return undefined;
+    const from = window.scrollY;
+    const on = () => {
+      if (Math.abs(window.scrollY - from) > window.innerHeight * 0.75) {
+        remember();
+        setOpen(false);
+      }
+    };
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, [open]);
   const send = async () => {
     track('laptop_link_send', {});
     const url = URL_TO_SEND();

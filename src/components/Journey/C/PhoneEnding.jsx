@@ -13,7 +13,10 @@ import IOS26Phone from '../../IOS26/IOS26Phone.jsx';
 import { APPLE_BOX, APPLE_PATH } from '../../IOS26/applePath.js';
 import { deviceFit, INSET_X, INSET_Y, SCREEN_H, SCREEN_W, ROOM } from '../../IOS26/geometry.js';
 import { useTheme } from '../../IOS26/theme.js';
+import { LOGO_AT, LOGO_VH } from './phoneStops.js';
 import styles from './PhoneEnding.module.css';
+
+export { PHONE_STOPS, LOGO_VH, phoneLogoPoint } from './phoneStops.js';
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const within = (v, [a, b]) => clamp01((v - a) / (b - a));
@@ -25,18 +28,9 @@ const LAND = [0.34, 0.4]; // the chrome logo settles into the back (it hands ove
 const TURN = [0.46, 0.76]; // the half-turn
 const WAKE = [0.67, 0.78]; // the screen lights
 const HANDOFF = 0.8; // the live phone takes over
-// Where the journey rests: the phone is up, its back to us, the logo on it.
-export const PHONE_STOPS = [0.4];
-export const LOGO_VH = 0.12; // the Apple logo's height, a share of the viewport
 const SLICES = 22; // the phone's thickness, in layers
 const DEPTH = 0.1; // its depth, a share of its width
-const LOGO_AT = 0.42; // and where it sits on the back, a share of the phone's height
 
-/** Where the journey's Apple logo rests: the middle of the phone's back. */
-export function phoneLogoPoint() {
-  const g = deviceFit();
-  return { x: g.vw / 2, y: g.top + g.h * LOGO_AT };
-}
 
 /* The back of an iPhone 17 Pro: brushed titanium, the wide camera plateau
    across the top (three lenses, flash), the logo in frosted glass. Drawn in the

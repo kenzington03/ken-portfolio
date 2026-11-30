@@ -4,6 +4,7 @@ import { getOriginFromEvent } from '../../utils/animationOrigin.js';
 import { PORTFOLIO_ICON_SRC } from '../../data/funZone.jsx';
 import { useOS } from '../../context/OSContext.jsx';
 import { useSystemSettings } from '../../hooks/useSystemSettings.js';
+import { useMenuExit } from '../../hooks/useMenuExit.js';
 import DockIcon from './DockIcon.jsx';
 import IllustratorIcon from './IllustratorIcon.jsx';
 import PhotoshopIcon from './PhotoshopIcon.jsx';
@@ -31,7 +32,7 @@ const DOCK_PRIMARY = [
     id: 'contact',
     label: 'Contacts',
     appId: 'contact',
-    src: '/assets/icons/dock-contacts.webp',
+    src: '/assets/macos26/contacts.webp',
     action: 'app',
   },
 ];
@@ -46,6 +47,7 @@ const DOCK_SECONDARY = [
     action: 'splash',
     splashId: 'illustrator',
     customIcon: 'illustrator',
+    bleed: true,
   },
   {
     id: 'photoshop',
@@ -55,6 +57,7 @@ const DOCK_SECONDARY = [
     action: 'splash',
     splashId: 'photoshop',
     customIcon: 'photoshop',
+    bleed: true,
   },
   {
     id: 'instagram',
@@ -62,14 +65,15 @@ const DOCK_SECONDARY = [
     src: '/assets/icons/dock-Instagram.webp',
     action: 'url',
     url: 'https://instagram.com/nathanaelkenneth',
+    bleed: true,
   },
-  { id: 'claude', label: 'Claude', appId: 'claude', src: '/assets/icons/dock-claude-logo.webp', action: 'app' },
+  { id: 'claude', label: 'Claude', appId: 'claude', src: '/assets/icons/dock-claude-logo.webp', action: 'app', bleed: true },
   { id: 'resume', label: 'Resume', appId: 'pdfviewer', src: '/assets/icons/desktop-print.webp', action: 'app' },
   {
     id: 'settings',
     label: 'Settings',
     appId: 'systempreferences',
-    src: '/assets/icons/dock-settings.webp',
+    src: '/assets/macos26/settings.webp',
     action: 'app',
   },
 ];
@@ -78,15 +82,26 @@ const DOCK_TRASH = {
   id: 'trash',
   label: 'Trash',
   appId: 'trash',
-  src: '/assets/icons/dock-trash.webp',
+  src: '/assets/macos26/trash-full.webp',
   action: 'app',
 };
 
 const SPRING = { stiffness: 300, damping: 30, mass: 0.1 };
 
+// Apple's own icons (macOS 26.7, public/assets/macos26) carry the icon
+// grid's margin; `bleed` marks art drawn edge to edge, which is inset to match.
 const BASE_SIZE = 48;
 const MAX_SIZE = 76;
-const NEIGHBOR_SIZE = 58;
+// How far the pointer's pull reaches, either side of an icon's centre.
+const MAGNIFY_RANGE = 150;
+const BOUNCE_MS = 640;
+
+/** The Dock's magnification: a smooth hill under the pointer (a raised
+ *  cosine), not straight ramps, so icons swell and settle without a kink. */
+function magnifiedSize(distance) {
+  const t = Math.min(Math.abs(distance) / MAGNIFY_RANGE, 1);
+  return BASE_SIZE + (MAX_SIZE - BASE_SIZE) * 0.5 * (1 + Math.cos(Math.PI * t));
+}
 
 function DockMagnifyItem({ mouseX, item, isRunning, onLaunch, onMenu, showPulse, showNudge, magnify = true }) {
   const ref = useRef(null);
@@ -102,13 +117,19 @@ function DockMagnifyItem({ mouseX, item, isRunning, onLaunch, onMenu, showPulse,
   // Animate real box size (not just a visual scale transform) so the flex
   // layout actually reflows and neighboring icons are pushed apart , 
   // matching real macOS dock magnification instead of overlapping in place.
-  const sizeSync = useTransform(
-    distance,
-    [-140, -70, 0, 70, 140],
-    magnify ? [BASE_SIZE, NEIGHBOR_SIZE, MAX_SIZE, NEIGHBOR_SIZE, BASE_SIZE] : [BASE_SIZE, BASE_SIZE, BASE_SIZE, BASE_SIZE, BASE_SIZE]
-  );
+  const sizeSync = useTransform(distance, (d) => (magnify ? magnifiedSize(d) : BASE_SIZE));
   const size = useSpring(sizeSync, SPRING);
-  const radius = useTransform(size, [BASE_SIZE, MAX_SIZE], [12, 18]);
+  const radius = useTransform(size, (v) => v * 0.225);
+  // One hop when the app is opened (not when it is already open).
+  const [bouncing, setBouncing] = useState(false);
+  const bounceTimer = useRef(0);
+  useEffect(() => () => clearTimeout(bounceTimer.current), []);
+  const bounce = () => {
+    if (isRunning || item.action !== 'app') return;
+    setBouncing(true);
+    clearTimeout(bounceTimer.current);
+    bounceTimer.current = setTimeout(() => setBouncing(false), BOUNCE_MS);
+  };
 
   const renderIcon = () => {
     if (item.customIcon === 'illustrator') return <IllustratorIcon />;
@@ -128,6 +149,7 @@ function DockMagnifyItem({ mouseX, item, isRunning, onLaunch, onMenu, showPulse,
             held.current = false;
             return;
           }
+          bounce();
           onLaunch(e);
         }}
         onContextMenu={(e) => {
@@ -147,9 +169,10 @@ function DockMagnifyItem({ mouseX, item, isRunning, onLaunch, onMenu, showPulse,
         onPointerLeave={() => clearTimeout(hold.current)}
         aria-label={item.a11y ?? item.label}
         data-animation-origin
+        data-dock-app={item.appId}
         data-tour={item.tourId}
       >
-        {renderIcon()}
+        <span className={`${styles.icon} ${item.bleed ? styles.bleed : ''} ${bouncing ? styles.bounce : ''}`}>{renderIcon()}</span>
       </motion.button>
       <span className={styles.label} aria-hidden>{item.label}</span>
       {isRunning && <span className={styles.running} aria-hidden />}
@@ -163,6 +186,8 @@ export default function Dock() {
   const sys = useSystemSettings();
   // The right-click (or long-press) menu over an icon, as on the Mac.
   const [menu, setMenu] = useState(null);
+  const menuFade = useMenuExit(menu, menu);
+  const shownMenu = menuFade.value;
   useEffect(() => {
     if (!menu) return undefined;
     const close = () => setMenu(null);
@@ -260,10 +285,16 @@ export default function Dock() {
           {renderItem(DOCK_TRASH)}
         </div>
       </div>
-      {menu && (
-        <div className={styles.menu} style={{ left: menu.x, top: menu.y }} role="menu" onPointerDown={(e) => e.stopPropagation()}>
-          <span className={styles.menuTitle}>{menu.item.label}</span>
-          {menuItems(menu.item).map((m, i) =>
+      {menuFade.shown && shownMenu && (
+        <div
+          className={`${styles.menu} ${menuFade.leaving ? styles.menuLeaving : ''}`}
+          style={{ left: shownMenu.x, top: shownMenu.y }}
+          role="menu"
+          aria-hidden={menuFade.leaving || undefined}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <span className={styles.menuTitle}>{shownMenu.item.label}</span>
+          {menuItems(shownMenu.item).map((m, i) =>
             m ? (
               <button key={m[0]} type="button" role="menuitem" onClick={m[1]}>
                 {m[0]}

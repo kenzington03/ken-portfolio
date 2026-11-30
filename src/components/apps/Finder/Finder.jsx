@@ -146,6 +146,7 @@ export default function Finder() {
               <IconChevronRight className={styles.toolIcon} />
             </button>
           </div>
+          <span className={styles.toolbarTitle}>Portfolio</span>
           <div className={styles.toolbarViews}>
             <button
               type="button"

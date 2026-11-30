@@ -3,7 +3,7 @@ import { projects, getProjectCoverUrl, getProjectById, BEST_WORK_ID } from '../.
 import { BEST_WORK } from '../../data/bestWork.js';
 import { CLAUDE_GREETING, CLAUDE_TOPICS, getClaudeResponse } from '../../utils/claudeBot.js';
 import { ROLES } from '../../data/about.js';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import MobileProjectGallery from './MobileProjectGallery.jsx';
 import StatusBar from './StatusBar.jsx';
 import MobileGame from './MobileGame.jsx';
@@ -12,6 +12,7 @@ import { Brief } from '../Brief/BriefSheet.jsx';
 import { paletteStyle, readPalette } from '../Journey/C/palette.js';
 import { SCREENS, DARK_SCREENS } from '../IOS26/screens.jsx';
 import { usePhone } from '../IOS26/PhoneContext.js';
+import AppTile from '../IOS26/AppTile.jsx';
 import styles from './AppSheet.module.css';
 
 /* The brief, as an app: the same form as the page, on paper. */
@@ -185,7 +186,7 @@ function ContactContent() {
             <p className={styles.contactLinkSub}>Send a message</p>
           </div>
           <svg className={styles.chevron} width="7" height="11" viewBox="0 0 7 11" fill="none">
-            <path d="M1 1l5 4.5L1 10" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" strokeLinecap="round"/>
+            <path d="M1 1l5 4.5L1 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
           </svg>
         </a>
         <a href="https://linkedin.com/in/kenneth-n-576134103" target="_blank" rel="noreferrer" className={styles.contactLink}>
@@ -201,7 +202,7 @@ function ContactContent() {
             <p className={styles.contactLinkSub}>Connect professionally</p>
           </div>
           <svg className={styles.chevron} width="7" height="11" viewBox="0 0 7 11" fill="none">
-            <path d="M1 1l5 4.5L1 10" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" strokeLinecap="round"/>
+            <path d="M1 1l5 4.5L1 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
           </svg>
         </a>
       </div>
@@ -253,7 +254,7 @@ function IMessageContent() {
           aria-label="Send"
         >
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-            <circle cx="9" cy="9" r="9" fill={draft.trim() ? '#0a84ff' : 'rgba(255,255,255,0.15)'} />
+            <circle cx="9" cy="9" r="9" style={{ fill: draft.trim() ? 'var(--ios-blue)' : 'var(--ios-fill)' }} />
             <path d="M9 12.5V5.5M9 5.5L5.5 9M9 5.5L12.5 9" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
@@ -344,7 +345,7 @@ function ClaudeMobileContent() {
           aria-label="Send"
         >
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-            <circle cx="9" cy="9" r="9" fill={input.trim() ? '#0a84ff' : 'rgba(255,255,255,0.15)'} />
+            <circle cx="9" cy="9" r="9" style={{ fill: input.trim() ? 'var(--ios-blue)' : 'var(--ios-fill)' }} />
             <path d="M9 12.5V5.5M9 5.5L5.5 9M9 5.5L12.5 9" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
@@ -407,6 +408,17 @@ const IMMERSIVE = new Set(['minesweeper', 'flappy', 'chrome', 'tumbleblocks', 'm
 const LIGHT = new Set(['chrome']);
 const SPRING = { type: 'spring', stiffness: 320, damping: 36, mass: 0.9 };
 
+/* The same frame as iconClip, as a box: where the tapped icon sits (and what it
+   grows to). Percentages of the phone's canvas, so it holds at any scale. */
+const FULL_BOX = { left: '0%', top: '0%', width: '100%', height: '100%' };
+function iconBox(rect) {
+  if (!rect) return { left: '32%', top: '36%', width: '36%', height: '28%' };
+  const vw = rect.vw ?? window.innerWidth;
+  const vh = rect.vh ?? window.innerHeight;
+  const pct = (v, of) => `${((v / of) * 100).toFixed(3)}%`;
+  return { left: pct(rect.left, vw), top: pct(rect.top, vh), width: pct(rect.width, vw), height: pct(rect.height, vh) };
+}
+
 function iconClip(rect) {
   // Percentages when there is no icon to grow from; and `rect` carries the phone
   // canvas's own size (it can be scaled, so the window's is the wrong yardstick).
@@ -448,6 +460,8 @@ function HomeIndicator({ tone, onClose }) {
 
 export default function AppSheet({ app, onClose, closeRequest = 0 }) {
   const { theme } = usePhone();
+  // Reduce Motion: no zoom out of the icon, the app simply fades in and out.
+  const reduced = useReducedMotion();
   const [shown, setShown] = useState(null);
   const [closing, setClosing] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
@@ -482,8 +496,18 @@ export default function AppSheet({ app, onClose, closeRequest = 0 }) {
   const Screen = !selectedProject ? SCREENS[appKey] : null;
   // Themed screens (Notes, Contacts, Settings...) draw their own page and follow
   // the phone's Light / Dark; their status bar glyphs have to as well.
-  const tone = Screen ? (DARK_SCREENS.has(appKey) || theme === 'dark' ? 'light' : 'dark') : LIGHT.has(appKey) ? 'dark' : 'light';
+  // The plain pages (Contact, Messages, Claude, a project) follow Light / Dark
+  // too. The brief keeps its own paper; games and Spotify their own screens.
+  const themed = !Screen && !immersive && appKey !== 'brief';
+  const tone = Screen
+    ? DARK_SCREENS.has(appKey) || theme === 'dark' ? 'light' : 'dark'
+    : themed
+      ? theme === 'dark' ? 'light' : 'dark'
+      : LIGHT.has(appKey) ? 'dark' : 'light';
   const clip = iconClip(shown.rect);
+  const box = iconBox(shown.rect);
+  // The tile that grows out of the icon is the icon itself (not a blank field).
+  const hasTile = !shown.cover && !!(shown.custom || shown.icon || shown.live || shown.imgSrc || shown.glyph);
 
   let content = null;
   let title = shown.label;
@@ -527,11 +551,11 @@ export default function AppSheet({ app, onClose, closeRequest = 0 }) {
 
   return (
     <motion.div
-      className={`${styles.app} ${!Screen && tone === 'dark' ? styles.appLight : ''}`}
-      style={Screen ? { background: DARK_SCREENS.has(appKey) ? '#000' : 'var(--ios-bg)' } : undefined}
-      initial={{ clipPath: clip }}
-      animate={{ clipPath: closing ? clip : 'inset(0px 0px 0px 0px round 0px)' }}
-      transition={SPRING}
+      className={`${styles.app} ${themed ? styles.appThemed : !Screen && tone === 'dark' ? styles.appLight : ''}`}
+      style={Screen ? { background: DARK_SCREENS.has(appKey) ? '#000' : 'var(--ios-bg)' } : appKey === 'spotify' ? { background: '#1f1f1f' } : undefined}
+      initial={reduced ? { opacity: 0 } : { clipPath: clip }}
+      animate={reduced ? { opacity: closing ? 0 : 1 } : { clipPath: closing ? clip : 'inset(0px 0px 0px 0px round 0px)' }}
+      transition={reduced ? { duration: 0.2 } : SPRING}
       onAnimationComplete={() => {
         if (closing) {
           setShown(null);
@@ -545,8 +569,8 @@ export default function AppSheet({ app, onClose, closeRequest = 0 }) {
     >
       <motion.div
         className={styles.appBody}
-        initial={{ scale: 0.9, opacity: 0 }}
-        animate={closing ? { scale: 0.9, opacity: 0 } : { scale: 1, opacity: 1 }}
+        initial={reduced ? false : { scale: 0.9, opacity: 0 }}
+        animate={reduced ? { scale: 1, opacity: 1 } : closing ? { scale: 0.9, opacity: 0 } : { scale: 1, opacity: 1 }}
         transition={closing ? { duration: 0.22 } : { ...SPRING, opacity: { duration: 0.28, delay: 0.1 } }}
       >
         <StatusBar tone={tone} />
@@ -556,13 +580,16 @@ export default function AppSheet({ app, onClose, closeRequest = 0 }) {
           <>
             {/* the bar floats on the iOS 26 screen, so the page starts below it */}
             <div style={{ height: 62, flexShrink: 0 }} />
-            <div className={styles.immersive}>{content}</div>
             {/* a way home that is always there: a swipe is easy to miss, and in a
-                browser the bottom edge belongs to Safari */}
-            <button type="button" className={styles.homePill} onClick={close}>
-              <svg width="9" height="15" viewBox="0 0 12 20" fill="none" aria-hidden><path d="M10 2L2 10l8 8" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              Home
-            </button>
+                browser the bottom edge belongs to Safari. It has its own row, so
+                it never sits on the game's score or the app's first line. */}
+            <div className={styles.pillBar}>
+              <button type="button" className={styles.homePill} onClick={close}>
+                <svg width="9" height="15" viewBox="0 0 12 20" fill="none" aria-hidden><path d="M10 2L2 10l8 8" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                Home
+              </button>
+            </div>
+            <div className={styles.immersive}>{content}</div>
           </>
         ) : (
           <>
@@ -587,12 +614,18 @@ export default function AppSheet({ app, onClose, closeRequest = 0 }) {
       <motion.div
         className={styles.appIcon}
         style={{ background: shown.cover ? `center / cover url("${shown.cover}")` : shown.style || '#1c1c1e' }}
-        initial={{ opacity: 1 }}
-        animate={{ opacity: closing ? 1 : 0 }}
+        initial={{ opacity: reduced ? 0 : 1 }}
+        animate={{ opacity: closing && !reduced ? 1 : 0 }}
         transition={closing ? { duration: 0.2, delay: 0.05 } : { duration: 0.3, delay: 0.12 }}
         aria-hidden
       >
-        {!shown.cover && (shown.imgSrc ? <img src={shown.imgSrc} alt="" /> : <span className={styles.appIconGlyph}>{shown.icon}</span>)}
+        {hasTile && (
+          // The icon's own face, in the same frame as the clip: it starts as
+          // the icon that was tapped and ends as the icon it returns to.
+          <motion.div className={styles.appIconTile} initial={box} animate={closing ? box : FULL_BOX} transition={SPRING}>
+            <AppTile app={shown} />
+          </motion.div>
+        )}
       </motion.div>
 
     </motion.div>

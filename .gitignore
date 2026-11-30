@@ -11,3 +11,6 @@ awesome-ios-ui-master.zip
 
 # Ken's private photo boards: never published
 public/__tmp/
+
+# the 3D cat's Blender source and downloaded model zips (large; the site only needs public/cat3d/black_cat.glb)
+Cat/

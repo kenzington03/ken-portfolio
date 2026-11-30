@@ -1,48 +1,75 @@
 import { useEffect, useRef, useState } from 'react';
 import { useOS } from '../../context/OSContext.jsx';
-import { createCat } from './catEngine.js';
+import { useMenuExit } from '../../hooks/useMenuExit.js';
 import styles from './ToothlessCat.module.css';
 
 const MET = 'toothless-met'; // he's been introduced (once per browser)
 
 // Toothless, the desktop cat (after the desktop pets of the early 2000s, like
-// MyFelix). He is drawn and moved by catEngine.js; this places his canvas,
-// the invisible handle you pick him up by, his speech and his menu.
+// MyFelix). He is the rigged 3D black cat, drawn and moved by
+// Cat3D/desktopCat3d.js (loaded only once the desktop is up, with three.js);
+// this places his layer, the invisible handle you pick him up by, his speech
+// and his menu.
 export default function ToothlessCat() {
   const { petVisible, togglePet, helloDismissed } = useOS();
-  const canvasRef = useRef(null);
+  const layerRef = useRef(null);
   const hitRef = useRef(null);
   const engine = useRef(null);
   const [say, setSay] = useState('');
   const [menu, setMenu] = useState(null);
+  // His menu fades out when it closes (macOS), keeping its place while it does.
+  const menuFade = useMenuExit(menu, menu);
+  const shownMenu = menuFade.value;
   const [laser, setLaser] = useState(false);
   const sayTimer = useRef(0);
   const lastTip = useRef(0);
   const hintRef = useRef(null);
   const [hint, setHint] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const holdRef = useRef(false);
 
   useEffect(() => {
-    if (!petVisible || !canvasRef.current) return undefined;
-    const cat = createCat({
-      canvas: canvasRef.current,
-      onSay: (text) => {
-        setSay(text);
-        clearTimeout(sayTimer.current);
-        sayTimer.current = setTimeout(() => setSay(''), 1800);
-      },
-    });
-    cat.setHitbox(hitRef.current);
-    engine.current = cat;
+    if (!petVisible || !layerRef.current) return undefined;
+    let cat = null;
+    let gone = false;
+    // After the desktop has painted and the browser is idle: he must never
+    // compete with the windows for the first seconds.
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
+    const whenIdle = () => new Promise((res) => idle(res, { timeout: 4000 }));
+    whenIdle()
+      .then(() => (gone ? null : import('../Cat3D/desktopCat3d.js')))
+      .then((mod) => mod || Promise.reject(new Error('gone')))
+      .then(({ createDesktopCat }) => {
+        if (gone || !layerRef.current) return;
+        cat = createDesktopCat({
+          layer: layerRef.current,
+          onSay: (text) => {
+            setSay(text);
+            clearTimeout(sayTimer.current);
+            sayTimer.current = setTimeout(() => setSay(''), 1800);
+          },
+        });
+        cat.setHitbox(hitRef.current);
+        cat.hold(holdRef.current);
+        engine.current = cat;
+        setLoaded(true);
+      })
+      .catch(() => {
+        // (no WebGL, or the chunk didn't load: the desktop works without him)
+      });
     return () => {
-      cat.destroy();
+      gone = true;
+      cat?.destroy();
       engine.current = null;
+      setLoaded(false);
     };
   }, [petVisible]);
 
   // He waits on the Dock until you're on the desktop.
+  holdRef.current = !helloDismissed;
   useEffect(() => {
     engine.current?.hold(!helloDismissed);
-  }, [helloDismissed, petVisible]);
+  }, [helloDismissed, petVisible, loaded]);
 
   // The first time you're on the Mac, a word about him, over his head.
   useEffect(() => {
@@ -62,7 +89,7 @@ export default function ToothlessCat() {
     if (!hint) return undefined;
     const t = setTimeout(() => met(), 15000);
     return () => clearTimeout(t);
-  }, [hint]);
+  }, [hint, loaded]);
   const met = () => {
     setHint(false);
     try {
@@ -82,13 +109,23 @@ export default function ToothlessCat() {
       clearTimeout(t);
       document.body.classList.remove(styles.laserBody);
     };
-  }, [laser]);
+  }, [laser, loaded]);
 
   useEffect(() => {
     if (!menu) return undefined;
     const close = () => setMenu(null);
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      setMenu(null);
+    };
     window.addEventListener('pointerdown', close);
-    return () => window.removeEventListener('pointerdown', close);
+    window.addEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('pointerdown', close);
+      window.removeEventListener('keydown', onKey, true);
+    };
   }, [menu]);
 
   if (!petVisible) return null;
@@ -98,7 +135,7 @@ export default function ToothlessCat() {
   };
   return (
     <>
-      <canvas ref={canvasRef} className={styles.canvas} aria-hidden />
+      <div ref={layerRef} className={styles.canvas} aria-hidden />
       <div
         ref={hitRef}
         className={styles.hit}
@@ -155,8 +192,14 @@ export default function ToothlessCat() {
           </div>
         </div>
       )}
-      {menu && (
-        <div className={styles.menu} style={{ left: menu.x, top: menu.y }} onPointerDown={(e) => e.stopPropagation()} role="menu">
+      {menuFade.shown && shownMenu && (
+        <div
+          className={`${styles.menu} ${menuFade.leaving ? styles.menuLeaving : ''}`}
+          style={{ left: shownMenu.x, top: shownMenu.y }}
+          onPointerDown={(e) => e.stopPropagation()}
+          role="menu"
+          aria-hidden={menuFade.leaving || undefined}
+        >
           <b className={styles.menuHead}>Toothless</b>
           <button type="button" role="menuitem" onClick={pick(() => engine.current?.stroke())}>
             Stroke him
@@ -164,8 +207,8 @@ export default function ToothlessCat() {
           <button type="button" role="menuitem" onClick={pick(() => setLaser(true))}>
             Laser pointer
           </button>
-          <button type="button" role="menuitem" onClick={pick(() => engine.current?.yarn())}>
-            Ball of yarn
+          <button type="button" role="menuitem" onClick={pick(() => engine.current?.play())}>
+            Play
           </button>
           <button type="button" role="menuitem" onClick={pick(() => engine.current?.zoomies())}>
             Zoomies

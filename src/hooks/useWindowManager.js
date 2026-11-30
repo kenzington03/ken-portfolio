@@ -103,7 +103,7 @@ export function useWindowManager() {
         )
       );
       setActiveWindowId((active) => (active === id ? null : active));
-    }, 200);
+    }, 320);
   }, []);
 
   const toggleMaximize = useCallback(

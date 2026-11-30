@@ -9,21 +9,32 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 14px;
+  height: 36px;
+  padding: 0 12px 0 14px;
   border-bottom: 1px solid var(--border);
   font-size: 12px;
   color: var(--text-secondary);
 }
 
 .bar button {
-  height: 24px;
+  height: var(--mac-control-h);
   padding: 0 12px;
   border: 0;
-  border-radius: 6px;
-  background: var(--bg-elevated);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-  color: var(--text-primary);
+  border-radius: var(--mac-r-control);
+  background: var(--mac-fill-hover);
+  box-shadow: inset 0 0 0 0.5px var(--mac-label-4);
+  color: var(--mac-label);
   font: inherit;
+  cursor: default;
+  outline: none;
+}
+
+.bar button:active:not(:disabled) {
+  background: var(--mac-fill-pressed);
+}
+
+.bar button:focus-visible {
+  box-shadow: var(--mac-focus-ring);
 }
 
 .bar button:disabled {

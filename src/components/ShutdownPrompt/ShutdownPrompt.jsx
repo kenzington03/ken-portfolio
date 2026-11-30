@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import styles from './ShutdownPrompt.module.css';
 
 const SWIPES_TO_SHUT_DOWN = 2;
@@ -39,6 +39,7 @@ function overWindow(target) {
  */
 export default function ShutdownPrompt({ onShutDown, disabled = false }) {
   const [count, setCount] = useState(0);
+  const reduceMotion = useReducedMotion();
   const lastEventRef = useRef(0);
   const magRef = useRef(0);
   const countedAtRef = useRef(0);
@@ -97,9 +98,9 @@ export default function ShutdownPrompt({ onShutDown, disabled = false }) {
       {visible && (
         <motion.div
           className={styles.scrim}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          initial={{ backgroundColor: 'rgba(0, 0, 0, 0)' }}
+          animate={{ backgroundColor: 'rgba(0, 0, 0, 0.28)' }}
+          exit={{ backgroundColor: 'rgba(0, 0, 0, 0)' }}
           transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
           role="status"
         >
@@ -108,10 +109,10 @@ export default function ShutdownPrompt({ onShutDown, disabled = false }) {
             type="button"
             className={styles.hud}
             onClick={() => onShutDown?.()}
-            initial={{ opacity: 0, scale: 0.86 }}
+            initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.86 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.92 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 30, mass: 0.9 }}
+            exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.92 }}
+            transition={reduceMotion ? { duration: 0.2 } : { type: 'spring', stiffness: 420, damping: 30, mass: 0.9 }}
           >
             <span className={styles.ring} aria-hidden>
               <svg viewBox="0 0 72 72">

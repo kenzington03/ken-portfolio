@@ -105,7 +105,7 @@ ${list('What I did', cs.did)}
 ${list('Clients', cs.clients)}
 ${cs.results?.length ? `<h2>What came of it</h2>\n<ul>\n${cs.results.map((r) => `  <li>${esc(r.value)}: ${esc(r.label)}</li>`).join('\n')}\n</ul>` : ''}
 ${cs.quote ? `<blockquote><p>“${esc(cs.quote.text)}”</p><footer>${esc(cs.quote.name)}, ${esc(cs.quote.role)}</footer></blockquote>` : ''}
-${p.cover ? `<img src="${esc(enc(p.cover))}" alt="${esc(`${p.name}: cover`)}" width="1200" />` : ''}
+${p.cover ? `<img src="${esc(enc(p.cover))}" alt="${esc(`${p.name}: cover`)}" width="1200" loading="lazy" decoding="async" />` : ''}
 ${workList()}
 ${contact()}
 </main>`;
@@ -117,18 +117,56 @@ function describe(p) {
   return d.length > 158 ? `${d.slice(0, 155).replace(/\s+\S*$/, '')}...` : d;
 }
 
-/** The built page with this route's head and text. */
-function page(base, { path, title, description, image, body }) {
+// Structured data for one page, next to the Person block already in the head.
+const ld = (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+const PERSON = { '@type': 'Person', name: 'Kenneth Nathanael', url: `${SITE}/` };
+
+const homeLd = () =>
+  ld({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Kenneth Nathanael', url: `${SITE}/`, inLanguage: 'en', author: PERSON });
+
+function workLd(p, description) {
+  const url = `${SITE}/work/${p.slug}`;
+  return ld({
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CreativeWork',
+        name: p.name,
+        url,
+        description,
+        ...(p.cover ? { image: abs(p.cover) } : {}),
+        ...(p.category ? { genre: p.category } : {}),
+        ...(p.dateModified ? { dateModified: p.dateModified } : {}),
+        creator: PERSON,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Kenneth Nathanael', item: `${SITE}/` },
+          { '@type': 'ListItem', position: 2, name: p.name, item: url },
+        ],
+      },
+    ],
+  });
+}
+
+/** The built page with this route's head and text. `intro: false` for pages
+ *  that skip the scroll intro: its preloads (data-intro, see index.html and
+ *  vite.config.js) come out. */
+function page(base, { path, title, description, image, body, head = '', intro = true }) {
   const url = `${SITE}${path}`;
   let html = base
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
     .replace(/<meta\s+name="description"[\s\S]*?\/>/, `<meta name="description" content="${esc(description)}" />`)
     .replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${esc(title)}" />`)
     .replace(/<meta\s+property="og:description"[\s\S]*?\/>/, `<meta property="og:description" content="${esc(description)}" />`)
+    .replace(/<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${esc(title)}" />`)
+    .replace(/<meta\s+name="twitter:description"[\s\S]*?\/>/, `<meta name="twitter:description" content="${esc(description)}" />`)
     .replace(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${url}" />`)
     .replace(/<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${url}" />`)
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
-    .replace('</head>', `${STYLE}\n  </head>`);
+    .replace('</head>', `${head ? `${head}\n` : ''}${STYLE}\n  </head>`);
+  if (!intro) html = html.replace(/\s*<link\b[^>]*\bdata-intro\b[^>]*>/g, '');
   if (image) {
     html = html
       .replace(/<meta property="og:image" content="[^"]*" \/>/, `<meta property="og:image" content="${abs(image)}" />`)
@@ -148,6 +186,7 @@ await writeFile(
     title: 'Kenneth Nathanael, Designer',
     description: 'Kenneth Nathanael, designer in India. Brands, campaigns, video and web, 10+ years. Open to roles and freelance.',
     body: home(),
+    head: homeLd(),
   })
 );
 
@@ -156,7 +195,7 @@ await mkdir(join(DIST, 'work'), { recursive: true });
 for (const p of projects) {
   await writeFile(
     join(DIST, 'work', `${p.slug}.html`),
-    page(base, { path: `/work/${p.slug}`, title: `${p.name}, Kenneth Nathanael`, description: describe(p), image: p.cover, body: work(p) })
+    page(base, { path: `/work/${p.slug}`, title: `${p.name}, Kenneth Nathanael`, description: describe(p), image: p.cover, body: work(p), head: workLd(p, describe(p)), intro: false })
   );
 }
 

@@ -2,12 +2,28 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import AppTile from './AppTile.jsx';
 import { Glyph } from './icons.jsx';
-import { ALL_APPS, HOME_PAGES } from './apps.js';
+import { ALL_APPS, HOME_PAGES, folderFace } from './apps.js';
+import home from './ios26.module.css';
 import styles from './overlays.module.css';
 
 /* Search: pull down on the home screen. Finds any app, game or project;
    Siri Suggestions are the apps worth opening first. */
 const SUGGESTED = ['about', 'resume', 'design', 'work'];
+
+/* A folder in the results looks like the folder on the home screen: the glass
+   tile with its first nine apps. */
+function Face({ app }) {
+  if (!app.folder) return <AppTile app={app} />;
+  return (
+    <span className={home.folder} style={{ display: 'grid', padding: '9.4%', gap: '4.7%', borderRadius: '23.4%' }}>
+      {folderFace(app.folder).map((a) => (
+        <span key={a.id} className={home.mini} style={{ display: 'block' }}>
+          <AppTile app={a} />
+        </span>
+      ))}
+    </span>
+  );
+}
 
 export default function Search({ open, onClose, onOpenApp, onOpenFolder }) {
   const [q, setQ] = useState('');
@@ -44,11 +60,7 @@ export default function Search({ open, onClose, onOpenApp, onOpenFolder }) {
               {results.map((a) => (
                 <button key={a.id} type="button" className={styles.searchRow} onClick={() => go(a)}>
                   <span className={styles.searchIcon}>
-                    {a.folder ? (
-                      <span style={{ display: 'block', width: '100%', height: '100%', borderRadius: '22%', background: 'rgba(255,255,255,0.3)' }} />
-                    ) : (
-                      <AppTile app={a} />
-                    )}
+                    <Face app={a} />
                   </span>
                   {a.label}
                 </button>
@@ -60,7 +72,7 @@ export default function Search({ open, onClose, onOpenApp, onOpenFolder }) {
               <div className={styles.searchGrid}>
                 {sugg.map((a) => (
                   <button key={a.id} type="button" className={styles.searchApp} onClick={() => go(a)} aria-label={a.label}>
-                    <span className={styles.searchBig}>{a.folder ? <span style={{ display: 'block', width: '100%', height: '100%', borderRadius: '22%', background: 'rgba(255,255,255,0.3)' }} /> : <AppTile app={a} />}</span>
+                    <span className={styles.searchBig}><Face app={a} /></span>
                     <span>{a.label}</span>
                   </button>
                 ))}

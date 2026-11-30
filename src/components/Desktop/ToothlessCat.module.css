@@ -7,6 +7,7 @@
   z-index: 1400;
   width: 100%;
   height: 100%;
+  overflow: hidden;
   pointer-events: none;
 }
 
@@ -31,7 +32,7 @@
 }
 
 .hit:focus-visible {
-  outline: 2px solid #0a84ff;
+  outline: 2px solid var(--accent);
 }
 
 .say {
@@ -55,44 +56,59 @@
   z-index: 10004;
   display: flex;
   flex-direction: column;
-  width: 196px;
-  padding: 5px;
-  border-radius: 10px;
-  background: rgba(38, 38, 40, 0.8);
-  backdrop-filter: blur(40px) saturate(180%);
-  -webkit-backdrop-filter: blur(40px) saturate(180%);
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 12px 36px rgba(0, 0, 0, 0.45);
-  color: rgba(255, 255, 255, 0.92);
-  font: 13px -apple-system, BlinkMacSystemFont, sans-serif;
+  min-width: 196px;
+  padding: var(--mac-menu-pad);
+  border-radius: var(--mac-r-menu);
+  background: var(--mac-glass-regular);
+  backdrop-filter: var(--mac-glass-blur);
+  -webkit-backdrop-filter: var(--mac-glass-blur);
+  box-shadow: var(--mac-shadow-menu);
+  color: var(--mac-label);
+  font: var(--mac-t-body);
 }
 
+/* The menu's title, as macOS greys a section header. */
 .menuHead {
-  padding: 3px 10px 5px;
+  padding: 2px var(--mac-menu-item-pad-x) 3px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--mac-label-2);
 }
 
 .menu button {
-  height: 22px;
-  padding: 0 10px;
+  height: var(--mac-menu-item-h);
+  padding: 0 var(--mac-menu-item-pad-x);
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--mac-r-menu-item);
   background: none;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: default;
+  outline: none;
 }
 
-.menu button:hover {
-  background: #0a84ff;
+.menu button:hover,
+.menu button:focus-visible {
+  background: var(--accent);
   color: #fff;
 }
 
+.menuLeaving {
+  pointer-events: none;
+  animation: catMenuOut var(--mac-dur-menu-out, 180ms) var(--mac-ease-standard, ease) forwards;
+}
+
+@keyframes catMenuOut {
+  to {
+    opacity: 0;
+  }
+}
+
 .sep {
+  flex: none;
   height: 1px;
-  margin: 5px 10px;
-  background: rgba(255, 255, 255, 0.1);
+  margin: 5px var(--mac-menu-item-pad-x);
+  background: var(--mac-separator);
 }
 
 /* The first-visit hello: rides above his head (placed by the engine). */
@@ -194,4 +210,11 @@
   .hintBubble {
     animation: none;
   }
+}
+
+/* While the pointer is on the Dock, he steps behind it, so its hover labels
+   and magnified icons are never under him (he is in front of it otherwise). */
+:global(body:has([data-cat-dock]:hover)) .canvas,
+:global(body:has([data-cat-dock]:hover)) .hit {
+  z-index: 999;
 }

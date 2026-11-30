@@ -50,7 +50,7 @@
 .offline {
   padding: 28vh 32px 6px;
   text-align: center;
-  font-family: -apple-system, 'SF Pro Text', BlinkMacSystemFont, sans-serif;
+  font-family: var(--mac-font);
 }
 
 .offlineTitle {

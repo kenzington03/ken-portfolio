@@ -1,38 +1,11 @@
-import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { OSProvider, useOS } from './context/OSContext.jsx';
-import { useGlobalKeyboard } from './hooks/useGlobalKeyboard.js';
+import { Suspense, lazy, startTransition, useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { OSProvider } from './context/OSContext.jsx';
 import { useWindowSize } from './hooks/useWindowSize.js';
 import { useTheme } from './components/IOS26/theme.js';
 import LaptopHint from './components/IOS26/LaptopHint.jsx';
-import Desktop from './components/Desktop/Desktop.jsx';
-import MenuBar from './components/MenuBar/MenuBar.jsx';
-import Dock from './components/Dock/Dock.jsx';
-import Screensaver from './components/Screensaver/Screensaver.jsx';
-import Modal from './components/Modal/Modal.jsx';
-import AchievementsPanel from './components/Achievements/AchievementsPanel.jsx';
-import AchievementToast from './components/Achievements/AchievementToast.jsx';
-import Spotlight from './components/Spotlight/Spotlight.jsx';
-import HelloScreen from './components/HelloScreen/HelloScreen.jsx';
-import JourneyBridge from './components/JourneyBridge/JourneyBridge.jsx';
-import OnboardingTour from './components/OnboardingTour/OnboardingTour.jsx';
 import WelcomeScreen from './components/WelcomeScreen/WelcomeScreen.jsx';
-import ShutdownPrompt from './components/ShutdownPrompt/ShutdownPrompt.jsx';
-import BriefSheet from './components/Brief/BriefSheet.jsx';
-import { paletteStyle, readPalette } from './components/Journey/C/palette.js';
 import { clearWork, workSlugFromUrl } from './utils/route.js';
 import styles from './App.module.css';
-
-function GlobalKeyboardBridge({ spotlightOpen, onSpotlightToggle }) {
-  const { activeWindowId, closeWindow, windows } = useOS();
-  useGlobalKeyboard({
-    activeWindowId,
-    closeWindow,
-    windows,
-    spotlightOpen,
-    onSpotlightToggle,
-  });
-  return null;
-}
 
 /* The scroll intro (hero → hand over the lens → about → timeline → MacBook →
    welcome) plays for everyone. `?intro=0` goes straight to the desktop. */
@@ -50,63 +23,17 @@ const IOS26Phone = lazy(() => import('./components/IOS26/IOS26Phone.jsx'));
 // A shared link to one project opens its page.
 const PhonePage = lazy(() => import('./components/PhonePage/PhonePage.jsx'));
 
+// The Mac itself (menu bar, desktop, Dock, apps): its own chunk, so phones never
+// download it. On a laptop it is fetched while the intro plays.
+const loadDesktop = () => import('./DesktopShell.jsx');
+const DesktopShell = lazy(loadDesktop);
+
 const BLACKOUT_MS = 380;
-
-function DesktopShell({ unlocked = true, onShutDown }) {
-  const [achievementsOpen, setAchievementsOpen] = useState(false);
-  const [spotlightOpen, setSpotlightOpen] = useState(false);
-  const [briefOpen, setBriefOpen] = useState(false);
-  const { helloDismissed, dismissHello } = useOS();
-  // "Let's talk", from anywhere on the Mac (the desktop icon asks for it).
-  useEffect(() => {
-    const open = () => setBriefOpen(true);
-    window.addEventListener('ken:brief', open);
-    return () => window.removeEventListener('ken:brief', open);
-  }, []);
-
-  // Intro flow: the welcome screen stands in for the hello screen.
-  useEffect(() => {
-    if (onShutDown && unlocked && !helloDismissed) dismissHello();
-  }, [onShutDown, unlocked, helloDismissed, dismissHello]);
-
-  const toggleSpotlight = () => setSpotlightOpen((open) => !open);
-
-  return (
-    <div className={styles.shell}>
-      <GlobalKeyboardBridge
-        spotlightOpen={spotlightOpen}
-        onSpotlightToggle={toggleSpotlight}
-      />
-      <JourneyBridge />
-      <MenuBar
-        onOpenAchievements={() => setAchievementsOpen(true)}
-        onShutDown={onShutDown}
-        onWorkWithMe={() => setBriefOpen(true)}
-      />
-      <Desktop />
-      <Dock />
-      <HelloScreen />
-      <OnboardingTour />
-      <Spotlight open={spotlightOpen} onClose={() => setSpotlightOpen(false)} />
-      <Screensaver />
-      {onShutDown && <ShutdownPrompt onShutDown={onShutDown} disabled={!unlocked} />}
-      <AchievementToast />
-      <BriefSheet open={briefOpen} onClose={() => setBriefOpen(false)} style={paletteStyle(readPalette())} />
-      <Modal
-        title="Achievements"
-        open={achievementsOpen}
-        onClose={() => setAchievementsOpen(false)}
-      >
-        <AchievementsPanel />
-      </Modal>
-    </div>
-  );
-}
 
 function AppShell() {
   const { isMobile } = useWindowSize();
   if (isMobile) return <PhoneFlow />;
-  return INTRO_ENABLED ? <IntroFlow /> : <DesktopShell />;
+  return INTRO_ENABLED ? <IntroFlow /> : <Suspense fallback={null}><DesktopShell /></Suspense>;
 }
 
 /** Phones: the laptop's story (hero, About, the career, the logo), then, where
@@ -130,9 +57,13 @@ function PhoneFlow() {
       root.style.overflow = '';
     };
   }, [phase]);
+  // As a transition: the story's last frame (its phone, lit) stays up until the
+  // real phone is ready to take its place, so there is no blank frame between.
   const toPhone = useCallback(() => {
-    setScreen('lock');
-    setPhase('phone');
+    startTransition(() => {
+      setScreen('lock');
+      setPhase('phone');
+    });
   }, []);
   const toHome = useCallback(() => {
     setScreen('home');
@@ -145,20 +76,20 @@ function PhoneFlow() {
     setScreen('lock');
     setPhase('intro');
   }, []);
-  const fallback = <div style={{ minHeight: '100svh', background: '#000' }} />;
+  // One boundary for the story and the phone (see toPhone). The phone's room colour
+  // (ROOM in IOS26/geometry.js) if it is ever the first thing loading.
+  const fallback = <div style={{ minHeight: '100svh', background: phase === 'phone' ? '#08080a' : '#ededea' }} />;
   return (
     <>
-      {phase === 'intro' && (
-        <Suspense fallback={<div style={{ minHeight: '100svh', background: '#ededea' }} />}>
-          <JourneyC phone onReachScreen={toPhone} onSkip={toHome} />
+      {phase !== 'work' && (
+        <Suspense fallback={fallback}>
+          {phase === 'intro' && <JourneyC phone onReachScreen={toPhone} onSkip={toHome} />}
+          {phase === 'phone' && (
+            <IOS26Phone device theme={theme} onThemeChange={setTheme} screen={screen} onScreenChange={setScreen} autoNotifs onExit={replay} />
+          )}
         </Suspense>
       )}
       {phase === 'intro' && <LaptopHint />}
-      {phase === 'phone' && (
-        <Suspense fallback={fallback}>
-          <IOS26Phone device theme={theme} onThemeChange={setTheme} screen={screen} onScreenChange={setScreen} autoNotifs onExit={replay} />
-        </Suspense>
-      )}
       {phase === 'work' && (
         <Suspense fallback={<div style={{ minHeight: '100svh', background: '#ededea' }} />}>
           <PhonePage onReplay={() => {
@@ -186,6 +117,12 @@ function IntroFlow() {
     if (phase === 'desktop') window.scrollTo(0, 0);
     return () => root.classList.remove('intro-scroll');
   }, [phase]);
+
+  // Fetch the Mac while the story plays, so it is there when the lid opens.
+  useEffect(() => {
+    const t = setTimeout(() => loadDesktop().catch(() => {}), 2500);
+    return () => clearTimeout(t);
+  }, []);
 
   const skipToWork = useCallback(() => setPhase('desktop'), []);
 
@@ -227,7 +164,9 @@ function IntroFlow() {
       )}
       {phase !== 'intro' && (
         <div className={styles.osLayer}>
-          <DesktopShell unlocked={phase === 'desktop'} onShutDown={shutDown} />
+          <Suspense fallback={null}>
+            <DesktopShell unlocked={phase === 'desktop'} onShutDown={shutDown} />
+          </Suspense>
         </div>
       )}
       {phase === 'welcome' && <WelcomeScreen onDone={() => setPhase('desktop')} />}

@@ -34,7 +34,7 @@ const SECTIONS = [
   [['battery', 'Battery', '#30d158', 'M3 8h16v8H3zm16 2h2v4h-2zM5 10v4h9v-4z']],
 ];
 const TITLES = Object.fromEntries(SECTIONS.flat().map(([id, label]) => [id, label]));
-const ACCENTS = ['#0a84ff', '#bf5af2', '#ff375f', '#ff453a', '#ff9f0a', '#ffd60a', '#30d158', '#8e8e93'];
+const ACCENTS = ['#0091ff', '#bf5af2', '#ff375f', '#ff453a', '#ff9f0a', '#ffd60a', '#30d158', '#8e8e93'];
 const SAVER_KEY = 'ken:saver-v3';
 const SAVERS = [
   ['tides', 'Tides', 'Two colours at war, under a huge clock.'],

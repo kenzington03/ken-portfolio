@@ -3,22 +3,26 @@
   display: grid;
   grid-template-columns: 210px 1fr;
   height: 100%;
-  background: #1e1e20;
-  color: rgba(255, 255, 255, 0.9);
-  font: 13px/1.35 -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  background: var(--mac-window-bg);
+  color: var(--mac-label);
+  font: 13px/1.35 var(--mac-font);
 }
 
+/* A floating sidebar, the traffic lights on it (Window's unified chrome). */
 .list {
-  padding: 10px 8px;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
+  padding: calc(var(--mac-toolbar-h) - var(--mac-sidebar-inset)) 8px 10px;
+  margin: var(--mac-sidebar-inset);
+  margin-right: 0;
+  border-radius: var(--mac-r-sidebar);
+  background: var(--mac-sidebar-bg);
+  box-shadow: var(--mac-sidebar-shadow);
 }
 
 .group {
   margin: 4px 8px 8px;
   font-size: 11px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--mac-label-2);
 }
 
 .row {
@@ -28,11 +32,17 @@
   width: 100%;
   padding: 6px 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: none;
   color: inherit;
   font: inherit;
   text-align: left;
+  cursor: default;
+  outline: none;
+}
+
+.row:focus-visible {
+  box-shadow: var(--mac-focus-ring);
 }
 
 .rowOn {
@@ -56,6 +66,8 @@
 }
 
 .pane {
+  /* clear of the toolbar's band */
+  padding-top: 26px;
   overflow-y: auto;
 }
 
@@ -182,16 +194,6 @@
   font-style: normal;
   font-size: 12px;
   color: rgba(255, 255, 255, 0.45);
-}
-
-:global(html[data-appearance='light']) .contacts {
-  background: #fff;
-  color: #1d1d1f;
-}
-
-:global(html[data-appearance='light']) .list {
-  background: #f5f5f7;
-  border-right-color: rgba(0, 0, 0, 0.08);
 }
 
 :global(html[data-appearance='light']) .group,

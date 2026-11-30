@@ -20,7 +20,7 @@ export default function PDFViewer() {
           Download
         </a>
       </div>
-      <iframe className={styles.page} title="Kenneth Nathanael, resume" src="/resume.html" />
+      <iframe className={styles.page} title="Kenneth Nathanael, resume" src="/resume" />
     </div>
   );
 }

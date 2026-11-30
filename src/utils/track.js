@@ -42,7 +42,13 @@ export function startAnalytics() {
     };
     window.gtag('js', new Date());
     window.gtag('config', GA_ID);
-    load(`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`);
+    // Google's script is 180 KB: it waits for the page to finish loading and
+    // the browser to be idle, so it never competes with the first paint. Events
+    // sent before then sit in dataLayer and go out when it arrives.
+    const ga = () => load(`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`);
+    const idle = () => (window.requestIdleCallback ? window.requestIdleCallback(ga, { timeout: 4000 }) : setTimeout(ga, 1500));
+    if (document.readyState === 'complete') idle();
+    else window.addEventListener('load', idle, { once: true });
   }
   trackLinks();
 }

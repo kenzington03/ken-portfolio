@@ -26,6 +26,15 @@
   padding: clamp(10px, 3vh, 36px) clamp(10px, 3vw, 36px);
   background: rgb(4 4 6 / 0.72);
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .overlay {
+    background: rgb(4 4 6 / 0.92);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 .sheet {

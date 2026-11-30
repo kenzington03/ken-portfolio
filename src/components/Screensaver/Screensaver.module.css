@@ -134,7 +134,7 @@
   top: 28px;
   left: 50%;
   transform: translateX(-50%);
-  font: 600 15px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  font: 600 15px/1 var(--mac-font);
   font-variant-numeric: tabular-nums;
   color: rgb(18 18 20 / 0.55);
 }
@@ -145,7 +145,7 @@
   bottom: 26px;
   margin: 0;
   transform: translateX(-50%);
-  font: 400 12px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  font: 400 12px/1 var(--mac-font);
   color: rgb(255 255 255 / 0.32);
   white-space: nowrap;
 }
@@ -182,7 +182,7 @@
    always the opposite of what is under it. */
 .tidesRoom .hint {
   bottom: 40px;
-  font: 300 22px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+  font: 300 22px/1 var(--mac-font);
   letter-spacing: 0.04em;
   color: #fff;
   mix-blend-mode: difference;

@@ -28,6 +28,9 @@ export default function Spotlight({ open, onClose }) {
   const inputRef = useRef(null);
 
   const results = useMemo(() => matchProjects(query), [query]);
+  // The highlighted result: the first, until the arrows or the pointer move it.
+  const [active, setActive] = useState(0);
+  useEffect(() => setActive(0), [query]);
 
   useEffect(() => {
     if (!open) {
@@ -45,8 +48,20 @@ export default function Spotlight({ open, onClose }) {
   if (!open) return null;
 
   const openResult = (project, e) => {
-    openProject(project.id, { animationOrigin: getOriginFromEvent(e) });
+    openProject(project.id, { animationOrigin: e ? getOriginFromEvent(e) : null });
     onClose();
+  };
+
+  // Up and down move through the results, Return opens the one highlighted.
+  const onInputKey = (e) => {
+    if (!results.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActive((i) => (i + (e.key === 'ArrowDown' ? 1 : results.length - 1)) % results.length);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      openResult(results[Math.min(active, results.length - 1)].project);
+    }
   };
 
   return (
@@ -58,22 +73,33 @@ export default function Spotlight({ open, onClose }) {
         aria-modal="true"
         aria-label="Spotlight search"
       >
-        <input
-          ref={inputRef}
-          type="search"
-          className={styles.input}
-          placeholder="Search projects…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          aria-label="Search"
-        />
+        <div className={styles.field}>
+          <svg className={styles.fieldIcon} viewBox="0 0 22 22" aria-hidden>
+            <circle cx="9.5" cy="9.5" r="6.5" />
+            <path d="M14.4 14.4l5 5" />
+          </svg>
+          <input
+            ref={inputRef}
+            type="search"
+            className={styles.input}
+            placeholder="Search projects…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={onInputKey}
+            aria-label="Search"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </div>
         {results.length > 0 && (
           <ul className={styles.results}>
-            {results.map(({ project, tagMatches }) => (
+            {results.map(({ project, tagMatches }, i) => (
               <li key={project.id}>
                 <button
                   type="button"
-                  className={styles.resultBtn}
+                  tabIndex={-1}
+                  className={`${styles.resultBtn} ${i === active ? styles.resultActive : ''}`}
+                  onMouseMove={() => setActive(i)}
                   onClick={(e) => openResult(project, e)}
                 >
                   <span className={styles.resultName}>{project.name}</span>

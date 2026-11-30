@@ -23,7 +23,7 @@ import DotField, { addRipple } from './DotField.jsx';
 import MacRoom from '../MacRoom.jsx';
 import { loadModel, stopWatching } from '../../Intro/model.js';
 import TimelineC, { TIMELINE_NOW, TIP_R, timelineBallAt, timelineSpinAt, timelineDrift, timelineGrid, timelineLayout, timelineStops } from './TimelineC.jsx';
-import PhoneEnding, { PHONE_STOPS, phoneLogoPoint } from './PhoneEnding.jsx';
+import { PHONE_STOPS, phoneLogoPoint } from './phoneStops.js';
 import MePanel, { ABOUT_BEAT } from './MePanel.jsx';
 import useClock from '../../../hooks/useClock.js';
 import { PALETTES, paletteStyle, readPalette, savePalette } from './palette.js';
@@ -32,6 +32,8 @@ import styles from './JourneyC.module.css';
 // three.js comes with these two (and the 3D room), after first paint.
 const Ball3D = lazy(() => import('./Ball3D.jsx'));
 const ChromeLogo = lazy(() => import('./ChromeLogo.jsx'));
+// Phones only: the iPhone ending (with the iOS 26 phone), never fetched on a laptop.
+const PhoneEnding = lazy(() => import('./PhoneEnding.jsx'));
 // A look-at point the 3D rig can read and aim (x, y, z and set), without
 // pulling three.js into this chunk.
 const point = (x, y, z) => ({
@@ -2596,7 +2598,11 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
 
           </div>
         </div>
-        {phone ? <PhoneEnding onReach={onReachScreen} innerRef={runwayRef} progressOut={phoneP} /> : !flat && <div ref={runwayRef} className={styles.runway} aria-hidden />}
+        {phone ? (
+          <Suspense fallback={<div ref={runwayRef} style={{ position: 'relative', height: '300vh', marginTop: '-100vh', pointerEvents: 'none' }} aria-hidden />}>
+            <PhoneEnding onReach={onReachScreen} innerRef={runwayRef} progressOut={phoneP} />
+          </Suspense>
+        ) : !flat && <div ref={runwayRef} className={styles.runway} aria-hidden />}
       </div>
 
       {/* At the end of the story only: the ball does the asking before that. */}

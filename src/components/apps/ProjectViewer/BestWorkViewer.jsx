@@ -5,6 +5,7 @@ import { getProjectById } from '../../../data/projects.js';
 import { getOriginFromEvent } from '../../../utils/animationOrigin.js';
 import { useOS } from '../../../context/OSContext.jsx';
 import Lightbox from '../../Media/Lightbox.jsx';
+import { assetSize } from '../../../utils/assetSize.js';
 import styles from './BestWorkViewer.module.css';
 
 // Every piece, in order, so the big view steps through all of them.
@@ -64,7 +65,7 @@ export default function BestWorkViewer({ project }) {
                     transition={SPRING}
                     data-cat-surface
                   >
-                    <img src={lead.src} alt={lead.alt} loading={i < 2 ? 'eager' : 'lazy'} />
+                    <img src={lead.src} alt={lead.alt} loading={i < 2 ? 'eager' : 'lazy'} decoding="async" {...assetSize(lead.src)} />
                   </motion.button>
                   {rest.length > 0 && (
                     <div className={styles.rest}>
@@ -81,7 +82,7 @@ export default function BestWorkViewer({ project }) {
                           transition={{ ...SPRING, delay: 0.12 + k * 0.08 }}
                           data-cat-surface
                         >
-                          <img src={p.src} alt={p.alt} loading="lazy" />
+                          <img src={p.src} alt={p.alt} loading="lazy" decoding="async" {...assetSize(p.src)} />
                         </motion.button>
                       ))}
                     </div>

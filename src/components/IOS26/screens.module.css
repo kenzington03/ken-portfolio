@@ -130,14 +130,15 @@
 .photosFoot small { display: block; font: 400 13px/18px var(--ios-font); color: var(--ios-label-2); }
 
 /* ───── Camera ───── */
-.camera { background: #000; color: #fff; }
+/* Camera is dark in both appearances: it takes the kit's Dark accents. */
+.camera { background: #000; color: #fff; --ios-yellow: #ffd600; --ios-red: #ff4245; }
 .viewfinder { position: relative; margin: 62px 0 0; flex: 1; min-height: 0; background: #0b0b0d; overflow: hidden; border-radius: 0 0 22px 22px; display: grid; place-items: center; }
 .viewfinder video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .camMsg { position: relative; text-align: center; padding: 0 28px; font: 400 15px/20px var(--ios-font); color: rgba(255, 255, 255, 0.7); display: grid; gap: 12px; justify-items: center; }
 .pill { border: 0; border-radius: 100px; padding: 9px 18px; background: rgba(255, 255, 255, 0.16); color: #fff; font: 600 15px/20px var(--ios-font); cursor: pointer; min-height: 44px; }
 .camBar { flex: none; height: 168px; display: grid; grid-template-rows: 40px 1fr; padding-bottom: 46px; }
 .modes { display: flex; justify-content: center; gap: 22px; align-items: center; font: 600 13px/16px var(--ios-font); letter-spacing: 0.5px; color: rgba(255, 255, 255, 0.7); }
-.modes b { color: #ffd60a; font-weight: 700; }
+.modes b { color: var(--ios-yellow); font-weight: 700; }
 .shutterRow { display: flex; align-items: center; justify-content: space-between; padding: 0 34px; }
 .thumb { width: 46px; height: 46px; border-radius: 10px; background: center / cover #222; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.5); }
 .shutter { width: 72px; height: 72px; border-radius: 50%; border: 4px solid #fff; background: none; padding: 0; position: relative; cursor: pointer; }
@@ -238,16 +239,16 @@
 }
 .spinner { width: 30px; height: 30px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.2); border-top-color: #fff; animation: spin 700ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.recTime { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 100px; background: rgba(255, 59, 48, 0.9); font: 600 14px/18px var(--ios-font); font-variant-numeric: tabular-nums; }
+.recTime { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 100px; background: var(--ios-red); font: 600 14px/18px var(--ios-font); font-variant-numeric: tabular-nums; }
 .recTime i { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0.2; } }
 .mode { border: 0; background: none; padding: 8px 4px; min-height: 40px; color: rgba(255, 255, 255, 0.7); font: 600 13px/16px var(--ios-font); letter-spacing: 0.5px; cursor: pointer; transition: color 180ms; }
-.modeOn { color: #ffd60a; }
+.modeOn { color: var(--ios-yellow); }
 .thumbPop { animation: thumbPop 520ms cubic-bezier(0.2, 0.9, 0.25, 1) both; }
 @keyframes thumbPop { 0% { transform: translate(120px, -260px) scale(2.6); opacity: 0; } 55% { opacity: 1; } 100% { transform: none; opacity: 1; } }
-.shutterVideo::after { background: #ff3b30; }
-.shutterRec::after { inset: 20px; border-radius: 9px; background: #ff3b30; }
-.danger { color: #ff453a; }
+.shutterVideo::after { background: var(--ios-red); }
+.shutterRec::after { inset: 20px; border-radius: 9px; background: var(--ios-red); }
+.danger { color: var(--ios-red); }
 
 /* ───── Photos, viewer ───── */
 .photosHead { font: 600 17px/22px var(--ios-font); padding: 8px 16px 8px; }
@@ -301,3 +302,8 @@
 .passRow { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; font: 500 14px/18px var(--ios-font); }
 .passRow small { display: block; font: 600 10px/14px var(--ios-font); letter-spacing: 1px; opacity: 0.55; }
 .walletBtns { display: grid; gap: 10px; padding: 0 20px; }
+
+/* The phone is drawn smaller than life on a phone's screen, so the back link
+   reaches a little past its own edges (nothing visible changes). */
+.back { position: relative; }
+.back::after { content: ''; position: absolute; inset: -8px -14px -10px -12px; }

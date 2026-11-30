@@ -1,27 +1,21 @@
-/* Control Center: frosted tiles on a frosted panel, the Mac's own layout.
-   Dark by default; light when the Mac is (html[data-appearance='light']). */
+/* Control Center, macOS 26: glass controls floating on the desktop, no panel
+   behind them. Glass, rim and type come from src/styles/macos26.css; light
+   and dark follow the tokens. */
 
 .panel {
-  --cc-bg: rgba(40, 40, 42, 0.62);
-  --cc-tile: rgba(255, 255, 255, 0.08);
-  --cc-text: rgba(255, 255, 255, 0.95);
-  --cc-sub: rgba(255, 255, 255, 0.55);
-  --cc-off: rgba(255, 255, 255, 0.14);
-  --cc-edge: rgba(255, 255, 255, 0.14);
+  --cc-tile: var(--mac-glass-regular);
+  --cc-text: var(--mac-label);
+  --cc-sub: var(--mac-label-2);
+  --cc-off: var(--mac-fill-pressed);
   position: absolute;
-  top: 28px;
+  top: calc(var(--mac-menubar-h) + 6px);
   right: 8px;
   width: 320px;
-  padding: 10px;
-  border-radius: 18px;
-  background: var(--cc-bg);
-  backdrop-filter: blur(40px) saturate(180%);
-  -webkit-backdrop-filter: blur(40px) saturate(180%);
-  box-shadow: inset 0 0 0 0.5px var(--cc-edge), 0 0 0 0.5px rgba(0, 0, 0, 0.5), 0 18px 48px rgba(0, 0, 0, 0.4);
+  /* macOS 26: no sheet behind the controls, each is its own piece of glass. */
   color: var(--cc-text);
+  font: var(--mac-t-body);
+  text-shadow: none;
   z-index: 10003;
-  transform-origin: top right;
-  animation: ccIn 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
 @keyframes ccIn {
@@ -31,29 +25,34 @@
   }
 }
 
-:global(html[data-appearance='light']) .panel {
-  --cc-bg: rgba(236, 236, 238, 0.7);
-  --cc-tile: rgba(255, 255, 255, 0.62);
-  --cc-text: rgba(0, 0, 0, 0.88);
-  --cc-sub: rgba(0, 0, 0, 0.5);
-  --cc-off: rgba(0, 0, 0, 0.1);
-  --cc-edge: rgba(255, 255, 255, 0.6);
-}
-
 .grid {
   display: grid;
   grid-template-columns: 1.55fr 1fr;
-  gap: 8px;
+  gap: 10px;
 }
 
 .tile {
-  padding: 10px;
+  padding: 12px;
   border: 0;
-  border-radius: 13px;
+  border-radius: var(--mac-r-panel);
   background: var(--cc-tile);
+  backdrop-filter: var(--mac-glass-blur);
+  -webkit-backdrop-filter: var(--mac-glass-blur);
+  box-shadow: var(--mac-shadow-panel);
   color: inherit;
   font: inherit;
   text-align: left;
+  outline: none;
+  /* Each piece animates itself: fading the parent would cut the glass off
+     from what it blurs for the length of the fade. */
+  transform-origin: top right;
+  animation: ccIn var(--mac-dur-pop) var(--mac-ease-out) backwards;
+}
+
+.tile:focus-visible,
+.row:focus-visible .dot,
+.segment button:focus-visible .swatch {
+  box-shadow: var(--mac-focus-ring);
 }
 
 .tile b,
@@ -87,6 +86,7 @@
   font: inherit;
   text-align: left;
   cursor: default;
+  outline: none;
 }
 
 .rowText {
@@ -103,8 +103,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   background: var(--cc-off);
   transition: background-color 160ms ease;
@@ -117,12 +117,12 @@
 }
 
 .dotOn {
-  background: #0a84ff;
+  background: var(--accent);
   color: #fff;
 }
 
 .dotFocus {
-  background: #5e5ce6;
+  background: #6d7cff; /* system indigo, dark */
   color: #fff;
 }
 
@@ -169,6 +169,7 @@
   background: linear-gradient(90deg, #fff 0 calc(12px + var(--v) * (100% - 24px)), var(--cc-off) 0);
   overflow: hidden;
   cursor: default;
+  outline: none;
 }
 
 .slider input::-webkit-slider-thumb {
@@ -190,8 +191,7 @@
 }
 
 .slider input:focus-visible {
-  outline: 2px solid #0a84ff;
-  outline-offset: 2px;
+  box-shadow: var(--mac-focus-ring);
 }
 
 /* Light or dark, as two small screens to pick from. */
@@ -212,6 +212,7 @@
   font: inherit;
   font-size: 11px;
   cursor: default;
+  outline: none;
 }
 
 .segment .segOn {
@@ -222,12 +223,12 @@
 .swatch {
   width: 100%;
   height: 40px;
-  border-radius: 8px;
+  border-radius: 10px;
   box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.25);
 }
 
 .segOn .swatch {
-  box-shadow: 0 0 0 2px #0a84ff;
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
 .swatch_light {
@@ -253,16 +254,31 @@
   color: inherit;
 }
 
-.knobCut {
-  fill: rgba(28, 28, 30, 0.9);
+/* Closing: each piece fades out quickly, like a menu. */
+.leaving {
+  pointer-events: none;
 }
 
-:global(html[data-appearance='light']) .knobCut {
-  fill: #eee;
+.leaving .tile {
+  animation: ccOut var(--mac-dur-menu-out) var(--mac-ease-standard) forwards;
+}
+
+@keyframes ccOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel {
+  .tile {
     animation: none;
+  }
+
+  /* A fade is not motion: it stays. */
+  .leaving .tile {
+    animation: ccOut var(--mac-dur-menu-out) linear forwards;
   }
 }

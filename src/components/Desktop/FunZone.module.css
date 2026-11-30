@@ -6,6 +6,8 @@
   z-index: 2;
 }
 
+/* The same icons as the desktop's own (Desktop.module.css): no hover
+   plate, the arrow pointer, selection drawn the Finder way. */
 .iconButton {
   position: absolute;
   display: flex;
@@ -14,28 +16,28 @@
   gap: 4px;
   width: 76px;
   padding: 6px 4px;
-  border-radius: 8px;
-  border: 2px solid transparent;
+  border: 0;
   background: transparent;
   color: #fff;
   text-align: center;
-  transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
   outline: none;
+  cursor: default;
 }
 
-.iconButton:hover {
-  transform: translateY(-2px);
-  background: rgba(255, 255, 255, 0.06);
+.iconButton:focus-visible .iconGraphic {
+  box-shadow: var(--mac-focus-ring);
+  border-radius: 6px;
 }
 
-.iconButton:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.iconSelected .iconGraphic {
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.28);
+  border-radius: 4px;
 }
 
-.iconSelected {
-  background: rgba(10, 132, 255, 0.12);
-  border-color: #0a84ff;
+.iconSelected .iconLabel {
+  background: var(--accent);
+  text-shadow: none;
 }
 
 .iconGraphic {
@@ -48,10 +50,11 @@
 }
 
 .iconLabel {
-  font-size: 11px;
-  line-height: 1.2;
+  padding: 1px 4px 2px;
+  border-radius: 5px;
+  font: 500 12px/15px var(--mac-font);
   white-space: nowrap;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 4px rgba(0, 0, 0, 0.35);
 }
 
 .nudgeTooltip {
@@ -59,17 +62,16 @@
   bottom: calc(100% + 4px);
   left: 50%;
   transform: translateX(-50%);
-  padding: 6px 10px;
-  font-size: 11px;
-  line-height: 1.3;
+  padding: 4px 10px;
+  font: var(--mac-t-subhead);
   white-space: nowrap;
-  background: rgba(0, 0, 0, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  color: #fff;
+  color: var(--mac-label);
+  background: color-mix(in srgb, var(--mac-glass-solid) 92%, transparent);
+  border-radius: var(--mac-r-capsule);
+  box-shadow: var(--mac-glass-rim), 0 4px 14px rgba(0, 0, 0, 0.22);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.15s;
+  transition: opacity 150ms;
   z-index: 3;
 }
 

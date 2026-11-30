@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { MotionConfig } from 'framer-motion';
 import './tokens.css';
 import LockScreen from './LockScreen.jsx';
 import HomeScreen from './HomeScreen.jsx';
@@ -9,7 +10,7 @@ import Search from './Search.jsx';
 import Toast from './Toast.jsx';
 import Tutorial from './Tutorial.jsx';
 import AppSheet from '../IPhoneHome/AppSheet.jsx';
-import { BOOKING_URL, ICON, TEL } from './apps.js';
+import { ALL_APPS, BOOKING_URL, ICON, TEL } from './apps.js';
 import { CUSTOM_BG, Glyph } from './icons.jsx';
 import { PhoneContext } from './PhoneContext.js';
 import { deviceFit, ROOM } from './geometry.js';
@@ -340,14 +341,18 @@ export default function IOS26Phone({
       } else if (top() !== 'app') {
         push('app');
       }
-      setRecents((r) => [recentOf(app), ...r.filter((x) => x.appKey !== app.appKey)].slice(0, 8));
+      // Opened by its key alone (Control Center, a notification, the lock
+      // screen's camera): the tile is the app's own, from the home screen.
+      const known = ALL_APPS.find((a) => a.appKey === app.appKey);
+      const full = known ? { ...known, ...app } : app;
+      setRecents((r) => [recentOf(full), ...r.filter((x) => x.appKey !== full.appKey)].slice(0, 8));
       setAppDrag(0);
       setActiveApp({
-        ...app,
+        ...full,
         rect: rectOf(el),
         // the tile that grows into the app
-        imgSrc: app.icon ? ICON(app.icon) : app.imgSrc,
-        style: app.custom ? CUSTOM_BG[app.custom] : app.style || '#fff',
+        imgSrc: full.icon ? ICON(full.icon) : full.imgSrc,
+        style: full.custom ? CUSTOM_BG[full.custom] : full.style || (full.icon || full.live ? '#fff' : '#1c1c1e'),
       });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -561,6 +566,8 @@ export default function IOS26Phone({
       onPointerUp={onUp}
       onPointerCancel={onUp}
     >
+      {/* Reduce Motion (the visitor's own setting): overlays fade, nothing slides or zooms. */}
+      <MotionConfig reducedMotion="user">
       <PhoneContext.Provider value={ctx}>
         <img className={`${styles.wallpaper} ${dark ? styles.wallpaperDark : ''}`} src={wpSrc} alt="" draggable={false} />
         <HomeScreen
@@ -635,6 +642,7 @@ export default function IOS26Phone({
         <Tutorial open={tutorial} mode={tutorialMode} onClose={closeTutorial} />
         <Toast text={toastText} />
       </PhoneContext.Provider>
+      </MotionConfig>
 
       {/* the edges: bottom (the Home indicator) and left (back) */}
       {!inert && (
@@ -662,7 +670,7 @@ export default function IOS26Phone({
   const stage = (
     <div className={styles.stage} style={{ transform: `scale(${scale})` }}>
       <div className={styles.deviceBox}>{body}</div>
-      <img className={styles.bezel} src={`${A}/bezel-17pro-silver.png`} alt="" draggable={false} />
+      <img className={styles.bezel} src={`${A}/bezel-17pro-silver.webp`} alt="" draggable={false} />
     </div>
   );
 

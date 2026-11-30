@@ -1,24 +1,45 @@
+/* A window, macOS 26. Metrics measured from AppKit on macOS 26.7 (see
+   src/styles/macos26.css): 16 pt corners and a 32 pt title bar for a plain
+   window, 26 pt corners and a 52 pt toolbar for one with a sidebar or
+   toolbar; 14 pt traffic lights, 23 pt apart; the title in bold, left
+   aligned after the lights. Windows are solid (only sidebars, toolbars and
+   menus are glass), so no window pays for a backdrop blur. */
+
 .window {
+  --win-r: var(--mac-r-window);
+  --win-bar: var(--mac-titlebar-h);
+  --win-light-inset: var(--mac-traffic-inset);
   position: absolute;
   display: flex;
   flex-direction: column;
-  background: var(--glass-bg-strong);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
-  border-radius: 10px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  background: var(--mac-window-bg);
+  color: var(--mac-label);
+  border-radius: var(--win-r);
+  box-shadow: var(--mac-shadow-window);
   overflow: hidden;
-  min-width: 480px;
-  min-height: 300px;
 }
 
-/* Focused windows sit higher: a large soft shadow plus a tight contact
-   shadow. Unfocused windows flatten out. */
+/* The hairline inside the edge, over the content. */
+.window::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 0.5px var(--mac-label-4);
+  pointer-events: none;
+}
+
+/* A sidebar or toolbar window: its app draws under the bar. */
+.unified {
+  --win-r: var(--mac-r-window-toolbar);
+  --win-bar: var(--mac-toolbar-h);
+  --win-light-inset: var(--mac-traffic-inset-toolbar);
+}
+
+/* The key window sits higher: a wide soft shadow over a tight one. */
 .focused {
-  box-shadow:
-    0 20px 60px rgba(0, 0, 0, 0.6),
-    0 2px 10px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--mac-shadow-window-key);
 }
 
 .windowPreOpen {
@@ -27,22 +48,24 @@
 }
 
 .windowOpening {
-  animation: windowScaleOpen 280ms ease-out forwards;
+  animation: windowScaleOpen 280ms var(--mac-ease-out) forwards;
 }
 
 .windowClosing {
-  animation: windowScaleClose 260ms ease-in forwards;
+  animation: windowScaleClose 260ms var(--mac-ease-in) forwards;
 }
 
 .windowMinimizing {
-  animation: windowMinimize 200ms ease-in forwards;
-  transform-origin: bottom center;
+  animation: windowMinimize 320ms cubic-bezier(0.4, 0, 0.9, 0.6) forwards;
 }
 
 @keyframes windowScaleOpen {
   from {
     transform: translate(var(--scale-tx, 0), var(--scale-ty, 0)) scale(0.04);
     opacity: 0;
+  }
+  35% {
+    opacity: 1;
   }
   to {
     transform: translate(0, 0) scale(1);
@@ -55,6 +78,9 @@
     transform: translate(0, 0) scale(1);
     opacity: 1;
   }
+  65% {
+    opacity: 1;
+  }
   to {
     transform: translate(var(--scale-tx, 0), var(--scale-ty, 0)) scale(0.04);
     opacity: 0;
@@ -63,131 +89,188 @@
 
 @keyframes windowMinimize {
   from {
-    transform: scale(1) translateY(0);
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  70% {
     opacity: 1;
   }
   to {
-    transform: scale(0.35) translateY(42vh);
+    transform: translate(var(--min-tx, 0), var(--min-ty, 40vh)) scale(0.05);
     opacity: 0;
   }
 }
 
 .windowMaximized {
-  top: var(--menubar-height) !important;
+  top: 0 !important;
   left: 0 !important;
   width: 100% !important;
-  height: calc(100% - var(--menubar-height) - var(--dock-height)) !important;
-  border-radius: 0;
-  min-width: 0;
+  height: 100% !important;
 }
 
 .titlebar {
   position: relative;
   display: flex;
   align-items: center;
-  height: 38px;
-  padding: 0 80px;
-  background: rgba(255, 255, 255, 0.04);
-  border-bottom: 1px solid var(--glass-border);
+  height: var(--win-bar);
   flex-shrink: 0;
+  box-shadow: inset 0 -1px 0 var(--mac-separator);
   user-select: none;
   cursor: default;
 }
 
-.trafficLights {
+/* Over the app, which lays its own sidebar and toolbar under it. Only the
+   lights take clicks; the strip is dragged through the window itself. */
+.unified .titlebar {
   position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
+  inset: 0 0 auto 0;
+  z-index: 6;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.unified .content {
+  height: 100%;
+}
+
+.trafficLights {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-left: 12px;
-  z-index: 1;
+  position: relative;
+  z-index: 6; /* over the resize handles: a light is never a resize corner */
+  height: 100%;
+  /* The lights' hit areas overlap their gaps, so the row is one target. */
+  padding-left: calc(var(--win-light-inset) - 4.5px);
+  pointer-events: auto;
 }
 
 .trafficBtn {
   position: relative;
-  /* A 12 px light in a 24 px target: the padding is clickable, the colour
-     stays on the light (background-clip), and the negative margin keeps the
-     lights where a Mac has them. */
+  /* A 14 pt light in a 23 pt target: the padding is clickable, the colour
+     stays on the light (background-clip). */
   box-sizing: content-box;
-  width: 12px;
-  height: 12px;
-  margin: -6px;
-  padding: 6px;
+  width: var(--mac-traffic);
+  height: var(--mac-traffic);
+  padding: 4.5px;
   background-clip: content-box;
   border-radius: 50%;
   border: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: #4a4a4a;
-  transition: background 120ms ease;
+  display: grid;
+  place-items: center;
+  background-color: var(--mac-traffic-off);
+  cursor: default;
+  outline: none;
 }
 
-.unfocused .trafficBtn {
-  background-color: #4a4a4a !important;
+/* The light's own edge. */
+.trafficBtn::before {
+  content: '';
+  position: absolute;
+  inset: 4.5px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.5px var(--mac-traffic-off-edge);
+  pointer-events: none;
 }
 
-.focused .trafficBtn.close {
-  background-color: #ff5f57;
+.trafficBtn:focus-visible::before {
+  box-shadow: var(--mac-focus-ring);
 }
 
-.focused .trafficBtn.minimize {
-  background-color: #febc2e;
+/* Lit in the key window, and in any window while the pointer is on them. */
+.focused .trafficBtn.close,
+.trafficLights:hover .trafficBtn.close {
+  background-color: var(--mac-traffic-close);
 }
 
-.focused .trafficBtn.maximize {
-  background-color: #28c840;
+.focused .trafficBtn.minimize,
+.trafficLights:hover .trafficBtn.minimize {
+  background-color: var(--mac-traffic-min);
+}
+
+.focused .trafficBtn.maximize,
+.trafficLights:hover .trafficBtn.maximize {
+  background-color: var(--mac-traffic-zoom);
+}
+
+.focused .trafficBtn::before,
+.trafficLights:hover .trafficBtn::before {
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.16);
 }
 
 .trafficSymbol {
-  font-size: 9px;
-  line-height: 1;
-  font-weight: 700;
-  color: rgba(0, 0, 0, 0.55);
+  width: var(--mac-traffic);
+  height: var(--mac-traffic);
+  fill: var(--mac-traffic-glyph);
+  stroke: var(--mac-traffic-glyph);
+  stroke-width: 1.3;
+  stroke-linecap: round;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 100ms ease;
 }
 
-.focused .trafficLights:hover .trafficSymbol {
+.trafficLights:hover .trafficSymbol,
+.trafficBtn:focus-visible .trafficSymbol {
   opacity: 1;
 }
 
-/* Project windows get a second toolbar row under the titlebar, back and
-   next sit here, never in the titlebar itself. That row is reserved for
-   traffic lights + a centered title on every window, same as real macOS
-   (Finder's own back/forward pair lives in its toolbar, not its titlebar);
-   the look matches Finder's .toolbar so both feel like the same OS chrome. */
+.trafficBtn:active {
+  filter: brightness(0.82);
+}
+
+.title {
+  position: absolute;
+  left: var(--mac-title-x);
+  right: 12px;
+  font: var(--mac-t-headline);
+  color: var(--mac-label);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.unfocused .title {
+  color: var(--mac-label-3);
+}
+
+/* A toolbar window's app shows its own title; this one is for readers. */
+.unified .title {
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Project windows: back and next in a toolbar row under the title bar. */
 .navBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  height: 34px;
-  padding: 0 12px;
-  background: rgba(255, 255, 255, 0.03);
-  border-bottom: 1px solid var(--glass-border);
+  height: 36px;
+  padding: 0 8px;
+  box-shadow: inset 0 -1px 0 var(--mac-separator);
   flex-shrink: 0;
 }
 
 .navBtn {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   max-width: 45%;
-  padding: 4px 8px;
-  border-radius: 5px;
+  height: var(--mac-control-h);
+  padding: 0 9px;
+  border-radius: var(--mac-r-capsule);
   background: transparent;
-  color: var(--accent, #0a84ff);
-  font-size: 12.5px;
+  color: var(--accent);
+  font: var(--mac-t-body);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: background 120ms ease;
+  cursor: default;
+  outline: none;
+  transition: background-color 120ms ease;
 }
 
 .navBtn svg {
@@ -195,29 +278,19 @@
 }
 
 .navBtn:hover {
-  background: rgba(10, 132, 255, 0.12);
+  background: var(--mac-fill-hover);
+}
+
+.navBtn:active {
+  background: var(--mac-fill-pressed);
+}
+
+.navBtn:focus-visible {
+  box-shadow: var(--mac-focus-ring);
 }
 
 .navBtnNext {
   margin-left: auto;
-}
-
-.title {
-  position: relative;
-  z-index: 1;
-  flex: 1;
-  text-align: center;
-  font-size: 13px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
-  pointer-events: none;
-  white-space: nowrap;
-  overflow: visible;
-  text-overflow: clip;
-}
-
-.unfocused .title {
-  color: rgba(255, 255, 255, 0.4);
 }
 
 .content {
@@ -228,94 +301,103 @@
 
 .resizeHandle {
   position: absolute;
-  z-index: 3;
+  z-index: 5;
+}
+
+/* The corners are rounded, and a rounded corner clips its own hit area: the
+   corner handles are large enough to be caught on the curve, and take the
+   whole of it (they sit over the ends of the edge handles). */
+.resizeN,
+.resizeS {
+  left: var(--win-r);
+  right: var(--win-r);
+  height: 5px;
+  cursor: ns-resize;
 }
 
 .resizeN {
   top: 0;
-  left: 8px;
-  right: 8px;
-  height: 6px;
-  cursor: ns-resize;
 }
 
 .resizeS {
   bottom: 0;
-  left: 8px;
-  right: 8px;
-  height: 6px;
-  cursor: ns-resize;
+}
+
+.resizeE,
+.resizeW {
+  top: var(--win-r);
+  bottom: var(--win-r);
+  width: 5px;
+  cursor: ew-resize;
 }
 
 .resizeE {
-  top: 8px;
   right: 0;
-  bottom: 8px;
-  width: 6px;
-  cursor: ew-resize;
 }
 
 .resizeW {
-  top: 8px;
   left: 0;
-  bottom: 8px;
-  width: 6px;
-  cursor: ew-resize;
+}
+
+.resizeNE,
+.resizeNW,
+.resizeSE,
+.resizeSW {
+  width: var(--win-r);
+  height: var(--win-r);
+  /* only a band along the two outer edges (clip-path also clips the hit
+     area): the middle of the corner stays the app's */
+  --band: 9px;
 }
 
 .resizeNE {
   top: 0;
   right: 0;
-  width: 12px;
-  height: 12px;
   cursor: nesw-resize;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - var(--band)) 100%, calc(100% - var(--band)) var(--band), 0 var(--band));
 }
 
 .resizeNW {
   top: 0;
   left: 0;
-  width: 12px;
-  height: 12px;
   cursor: nwse-resize;
+  clip-path: polygon(0 0, 100% 0, 100% var(--band), var(--band) var(--band), var(--band) 100%, 0 100%);
 }
 
 .resizeSE {
   bottom: 0;
   right: 0;
-  width: 12px;
-  height: 12px;
   cursor: nwse-resize;
+  clip-path: polygon(calc(100% - var(--band)) 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - var(--band)), calc(100% - var(--band)) calc(100% - var(--band)));
 }
 
 .resizeSW {
   bottom: 0;
   left: 0;
-  width: 12px;
-  height: 12px;
   cursor: nesw-resize;
+  clip-path: polygon(0 0, var(--band) 0, var(--band) calc(100% - var(--band)), 100% calc(100% - var(--band)), 100% 100%, 0 100%);
 }
 
-/* ---------- Light appearance (Control Center) ---------- */
-:global(html[data-appearance='light']) .titlebar {
-  background: rgba(0, 0, 0, 0.03);
+@media (prefers-reduced-motion: reduce) {
+  .windowOpening,
+  .windowClosing,
+  .windowMinimizing {
+    animation-name: windowFade;
+  }
+  .windowClosing,
+  .windowMinimizing {
+    animation-direction: reverse;
+  }
+  .windowPreOpen {
+    transform: none;
+  }
 }
 
-:global(html[data-appearance='light']) .navBar {
-  background: rgba(0, 0, 0, 0.02);
-}
-
-:global(html[data-appearance='light']) .title {
-  color: rgba(0, 0, 0, 0.85);
-}
-
-:global(html[data-appearance='light']) .unfocused .title {
-  color: rgba(0, 0, 0, 0.35);
-}
-
-:global(html[data-appearance='light']) .unfocused .trafficBtn {
-  background-color: #d6d6d8 !important;
-}
-
-:global(html[data-appearance='light']) .focused {
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25), 0 2px 10px rgba(0, 0, 0, 0.12);
+@keyframes windowFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }

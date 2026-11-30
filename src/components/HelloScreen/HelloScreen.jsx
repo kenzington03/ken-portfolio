@@ -21,6 +21,7 @@ export default function HelloScreen() {
   const [canDismiss, setCanDismiss] = useState(false);
   const [exiting, setExiting] = useState(false);
   const dismissedRef = useRef(false);
+  const dialogRef = useRef(null);
 
   const handleDismiss = useCallback(() => {
     if (dismissedRef.current) return;
@@ -54,6 +55,23 @@ export default function HelloScreen() {
     };
   }, [helloVisible, handleDismiss]);
 
+  // A modal: focus starts on it, and Tab stays inside it (the desktop behind it
+  // is not reachable until it is dismissed).
+  useEffect(() => {
+    if (helloVisible) dialogRef.current?.focus({ preventScroll: true });
+  }, [helloVisible]);
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape' && canDismiss) {
+      handleDismiss();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    e.preventDefault();
+    const cta = dialogRef.current?.querySelector('button');
+    const target = showCta && cta && document.activeElement !== cta ? cta : dialogRef.current;
+    target?.focus({ preventScroll: true });
+  };
+
   if (!helloVisible) return null;
 
   return (
@@ -63,6 +81,9 @@ export default function HelloScreen() {
       role="dialog"
       aria-modal="true"
       aria-label="Welcome"
+      ref={dialogRef}
+      tabIndex={-1}
+      onKeyDown={onKeyDown}
     >
       <div className={styles.gradientBg} aria-hidden />
       <div className={styles.scrim} aria-hidden />

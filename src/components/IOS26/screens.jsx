@@ -247,10 +247,10 @@ export function CalendarApp() {
 /* ───────── Tips: how to use this phone ───────── */
 
 export const TIPS = [
-  { color: '#0a84ff', glyph: 'up', title: 'Swipe up from the bottom', text: 'In any app, swipe up from the bottom edge to go home. Swipe up and hold to see your recent apps, then flick a card away.' },
-  { color: '#30d158', glyph: 'back', title: 'Swipe from the left edge', text: 'Swipe in from the left edge to go back. The browser\'s Back button does the same.' },
-  { color: '#ff9f0a', glyph: 'chevronR', title: 'Swipe for more apps', text: 'Swipe left and right on the home screen: there are two pages. Pull down on the home screen to search.' },
-  { color: '#bf5af2', glyph: 'sun', title: 'Control Center', text: 'Swipe down from the top right, or tap the signal icons. Switch Light and Dark, and jump back to the story from there.' },
+  { color: 'var(--ios-blue)', glyph: 'up', title: 'Swipe up from the bottom', text: 'In any app, swipe up from the bottom edge to go home. Swipe up and hold to see your recent apps, then flick a card away.' },
+  { color: 'var(--ios-green)', glyph: 'back', title: 'Swipe from the left edge', text: 'Swipe in from the left edge to go back. The browser\'s Back button does the same.' },
+  { color: 'var(--ios-orange)', glyph: 'chevronR', title: 'Swipe for more apps', text: 'Swipe left and right on the home screen: there are two pages. Pull down on the home screen to search.' },
+  { color: 'var(--ios-purple)', glyph: 'sun', title: 'Control Center', text: 'Swipe down from the top right, or tap the signal icons. Switch Light and Dark, and jump back to the story from there.' },
 ];
 
 export function TipsList() {

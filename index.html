@@ -16,7 +16,13 @@
     <meta property="og:image" content="https://kennethnathanael.com/assets/ui/og-card.png" />
     <meta property="og:image:alt" content="Hi, I'm Kenneth. Designer. Brands, campaigns, video, web. 10+ years." />
     <meta property="og:url" content="https://kennethnathanael.com" />
+    <meta property="og:site_name" content="Kenneth Nathanael" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Kenneth Nathanael, Designer" />
+    <meta
+      name="twitter:description"
+      content="Designer. Brands, campaigns, video, web. 10+ years. The work lives inside a Mac you can actually use."
+    />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:image" content="https://kennethnathanael.com/assets/ui/og-card.png" />
@@ -27,6 +33,7 @@
     <meta name="apple-mobile-web-app-title" content="Ken" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/png" href="/favicon-toothless.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Kenneth Nathanael, Designer</title>
@@ -46,6 +53,10 @@
       }
     </script>
     <link rel="preload" href="/fonts/big-shoulders-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- The intro's first picture (the drawing of Ken), asked for with the page
+         instead of after the scripts. data-intro: taken out of the /work pages,
+         which skip the intro (scripts/prerender.mjs). -->
+    <link rel="preload" href="/assets/hero/art/ken.webp" as="image" type="image/webp" fetchpriority="high" data-intro />
   </head>
   <body>
     <div id="root"></div>

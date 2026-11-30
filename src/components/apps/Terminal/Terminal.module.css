@@ -4,7 +4,7 @@
   height: 100%;
   min-height: 280px;
   background: #1e1e1e;
-  font-family: 'SF Mono', Menlo, Monaco, monospace;
+  font-family: var(--mac-font-mono);
   font-size: 12px;
   line-height: 1.45;
   color: #e6e6e6;

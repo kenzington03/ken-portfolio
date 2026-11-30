@@ -13,7 +13,7 @@
   justify-content: space-between;
   width: 100%;
   max-width: 433px;
-  font: 600 12px/1 -apple-system, sans-serif;
+  font: 600 12px/1 var(--mac-font);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.55);

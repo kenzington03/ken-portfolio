@@ -1,6 +1,15 @@
 /** Space reserved on the right for desktop dock icons (dock + breathing room). */
 export const RIGHT_DOCK_RESERVE = 160;
 
+/** The window layer sits between the menu bar and the Dock (Desktop.module.css
+ *  .windows), and window positions are inside it. Its top and height, in px. */
+function windowLayer() {
+  const css = getComputedStyle(document.documentElement);
+  const top = parseFloat(css.getPropertyValue('--menubar-height')) || 24;
+  const dock = parseFloat(css.getPropertyValue('--dock-height')) || 72;
+  return { top, height: window.innerHeight - top - dock };
+}
+
 /** Capture icon position at click time (viewport coords) for window scale animation. */
 export function getOriginFromElement(el) {
   if (!el?.getBoundingClientRect) return null;
@@ -46,13 +55,15 @@ export function getWindowPositionFromOrigin(size, origin, offset = 0) {
   let y = origin.y - size.height / 2 + offset;
 
   if (typeof window !== 'undefined') {
+    const layer = windowLayer();
+    y -= layer.top; // the icon is in screen coordinates, the window in the layer's
     const maxRight = window.innerWidth - RIGHT_DOCK_RESERVE;
     if (x + size.width > maxRight) {
       x = maxRight - size.width;
     }
-    const maxY = window.innerHeight - size.height - margin;
+    const maxY = layer.height - size.height - 8;
     x = Math.max(margin, Math.min(x, maxRight - size.width));
-    y = Math.max(28, Math.min(y, maxY));
+    y = Math.max(8, Math.min(y, maxY));
   }
 
   return { x, y };
@@ -71,17 +82,18 @@ export function clampWindowPosition(position, size) {
   return { x, y };
 }
 
-/** Centre a window in the viewport, respecting menubar and right dock. */
+/** Centre a window in the space between the menu bar and the Dock, clear of the
+ *  right-hand desktop icons. Coordinates are inside the window layer. */
 export function getCenteredWindowPosition(size) {
   if (typeof window === 'undefined') return { x: 120, y: 80 };
   const margin = 16;
-  const menubar = 28;
+  const layer = windowLayer();
   const maxRight = window.innerWidth - RIGHT_DOCK_RESERVE;
   let x = (window.innerWidth - size.width) / 2;
-  let y = (window.innerHeight - size.height) / 2;
+  let y = (layer.height - size.height) / 2;
   x = Math.max(margin, Math.min(x, maxRight - size.width));
-  y = Math.max(menubar, Math.min(y, window.innerHeight - size.height - margin));
-  return { x, y };
+  y = Math.max(8, Math.min(y, layer.height - size.height - 8));
+  return { x, y: Math.max(8, y) };
 }
 
 /** @deprecated alias */

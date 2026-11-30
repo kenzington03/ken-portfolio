@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useOS } from '../../context/OSContext.jsx';
 import { setSystem, useSystemSettings } from '../../hooks/useSystemSettings.js';
+import { useMenuExit } from '../../hooks/useMenuExit.js';
 import styles from './ControlCenter.module.css';
 
 const ICONS = {
@@ -31,8 +32,14 @@ export function ControlCenterGlyph() {
     <svg viewBox="0 0 18 14" aria-hidden className={styles.menuGlyph}>
       <rect x="0.75" y="0.75" width="16.5" height="5" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.3" />
       <circle cx="3.6" cy="3.25" r="1.6" fill="currentColor" />
-      <rect x="0.75" y="8.25" width="16.5" height="5" rx="2.5" fill="currentColor" />
-      <circle cx="14.4" cy="10.75" r="1.6" className={styles.knobCut} />
+      {/* The lower switch is on: solid, its knob a hole (the bar has no colour of its own to paint it with). */}
+      <path
+        fill="currentColor"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        fillRule="evenodd"
+        d="M3.25 8.25h11.5a2.5 2.5 0 0 1 0 5H3.25a2.5 2.5 0 0 1 0-5zM14.4 9.15a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z"
+      />
     </svg>
   );
 }
@@ -48,6 +55,7 @@ export default function ControlCenter({ open, onClose, anchorRef }) {
   const sys = useSystemSettings();
   const { wallpaper, setWallpaper } = useOS();
   const panelRef = useRef(null);
+  const presence = useMenuExit(open);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -55,12 +63,19 @@ export default function ControlCenter({ open, onClose, anchorRef }) {
       if (panelRef.current?.contains(e.target) || anchorRef?.current?.contains(e.target)) return;
       onClose();
     };
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    // Escape closes Control Center and nothing else (not the window under it):
+    // caught first, in the capture phase, and stopped there.
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      onClose();
+    };
     window.addEventListener('pointerdown', onDown);
-    window.addEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
     return () => {
       window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keydown', onKey, true);
     };
   }, [open, onClose, anchorRef]);
 
@@ -90,8 +105,14 @@ export default function ControlCenter({ open, onClose, anchorRef }) {
     <>
       {dim > 0.001 &&
         createPortal(<div className={styles.dim} style={{ opacity: dim }} aria-hidden />, document.body)}
-      {open && (
-        <div ref={panelRef} className={styles.panel} role="dialog" aria-label="Control Center">
+      {presence.shown && (
+        <div
+          ref={panelRef}
+          className={`${styles.panel} ${presence.leaving ? styles.leaving : ''}`}
+          role="dialog"
+          aria-label="Control Center"
+          aria-hidden={presence.leaving || undefined}
+        >
           <div className={styles.grid}>
             <div className={`${styles.tile} ${styles.network}`}>
               {row('wifi', 'Wi-Fi', 'Ken’s Studio', 'Off')}

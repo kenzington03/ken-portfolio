@@ -92,6 +92,14 @@ function BestWork({ open }) {
       <h1 id="best-h" className={styles.title}>
         Best work first.
       </h1>
+      <BestList open={open} />
+    </section>
+  );
+}
+
+/** The five, as a list: on the page, and on Best Work's own link (/work/best-work). */
+function BestList({ open }) {
+  return (
       <ol className={styles.best}>
         {BEST_WORK.map((b, i) => {
           const p = getProjectById(b.projectId);
@@ -114,7 +122,6 @@ function BestWork({ open }) {
           );
         })}
       </ol>
-    </section>
   );
 }
 
@@ -234,7 +241,7 @@ function CaseStory({ project }) {
   );
 }
 
-function ProjectPage({ slug, back }) {
+function ProjectPage({ slug, back, open }) {
   const p = getProjectBySlug(slug);
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -251,9 +258,16 @@ function ProjectPage({ slug, back }) {
       <h1 className={styles.h2}>{p.name}</h1>
       {p.description && p.description !== '[ placeholder ]' && <p className={styles.sub}>{p.description}</p>}
       <CaseStory project={p} />
-      <div className={styles.gallery}>
-        <MobileProjectGallery project={p} />
-      </div>
+      {p.id === BEST_WORK_ID ? (
+        // Best Work has no folder of its own: it is the five picks.
+        <div className={styles.gallery}>
+          <BestList open={open} />
+        </div>
+      ) : (
+        <div className={styles.gallery}>
+          <MobileProjectGallery project={p} />
+        </div>
+      )}
       <a className={styles.ctaMain} href={BOOKING_URL} target="_blank" rel="noreferrer">
         Want something like this? Book a call
       </a>
@@ -319,7 +333,7 @@ export default function PhonePage({ onReplay }) {
   return (
     <main className={styles.page} style={paletteStyle(palette)}>
       {slug ? (
-        <ProjectPage slug={slug} back={back} />
+        <ProjectPage slug={slug} back={back} open={open} />
       ) : (
         <>
           <Top onReplay={onReplay} />

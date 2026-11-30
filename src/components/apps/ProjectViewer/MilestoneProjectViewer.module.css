@@ -14,7 +14,8 @@
   top: 0;
   z-index: 3;
   background: rgba(10, 10, 10, 0.94);
-  backdrop-filter: blur(12px);
+  backdrop-filter: var(--mac-glass-blur);
+  -webkit-backdrop-filter: var(--mac-glass-blur);
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
