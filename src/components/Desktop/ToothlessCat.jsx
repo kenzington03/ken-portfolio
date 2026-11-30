@@ -6,10 +6,9 @@ import styles from './ToothlessCat.module.css';
 const MET = 'toothless-met'; // he's been introduced (once per browser)
 
 // Toothless, the desktop cat (after the desktop pets of the early 2000s, like
-// MyFelix). He is the rigged 3D black cat, drawn and moved by
-// Cat3D/desktopCat3d.js (loaded only once the desktop is up, with three.js);
-// this places his layer, the invisible handle you pick him up by, his speech
-// and his menu.
+// MyFelix). He is a painted black cat animated frame by frame, drawn and moved
+// by Cat2D/spriteCat.js (loaded once the desktop is idle); this places his
+// layer, the invisible handle you pick him up by, his speech and his menu.
 export default function ToothlessCat() {
   const { petVisible, togglePet, helloDismissed } = useOS();
   const layerRef = useRef(null);
@@ -37,11 +36,11 @@ export default function ToothlessCat() {
     const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
     const whenIdle = () => new Promise((res) => idle(res, { timeout: 4000 }));
     whenIdle()
-      .then(() => (gone ? null : import('../Cat3D/desktopCat3d.js')))
+      .then(() => (gone ? null : import('../Cat2D/spriteCat.js')))
       .then((mod) => mod || Promise.reject(new Error('gone')))
-      .then(({ createDesktopCat }) => {
+      .then(({ createSpriteCat }) => {
         if (gone || !layerRef.current) return;
-        cat = createDesktopCat({
+        cat = createSpriteCat({
           layer: layerRef.current,
           onSay: (text) => {
             setSay(text);

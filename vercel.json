@@ -46,7 +46,7 @@
       ]
     },
     {
-      "source": "/(models|cat3d)/(.*)",
+      "source": "/(models|cat2d)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
