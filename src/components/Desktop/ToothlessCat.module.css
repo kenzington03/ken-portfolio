@@ -22,9 +22,15 @@
   left: 0;
   top: 0;
   z-index: 1401;
-  cursor: grab;
-  touch-action: none;
   border-radius: 40%;
+  /* the mouse goes by what is drawn (ToothlessCat.jsx): this box is for the keyboard */
+  pointer-events: none;
+}
+
+/* over him, anywhere on him */
+.catHover,
+.catHover * {
+  cursor: grab !important;
 }
 
 .hit:active {

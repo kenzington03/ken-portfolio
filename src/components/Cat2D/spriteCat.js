@@ -67,7 +67,8 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
   const playing = () => now() < playUntil;
   let meows = 0, lastMeow = 0;
   const sound = () => catStore.get().sound;
-  let hitbox = null, follower = null, tilt = 0, tiltTo = 0;
+  let hitbox = null, follower = null, tilt = 0, tiltTo = 0, lastRot = 0, lastOy = 0;
+  let probe = null, probeCtx = null;
   const visited = [];
   let lastPlan = '';
   // what is on screen. pivot: where the drawing hangs from (held), relative to the anchor
@@ -255,7 +256,8 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
   function spawnFly() {
     const w = 0.24 * L(), W = window.innerWidth, H = window.innerHeight;
     const fromLeft = Math.random() < 0.5;
-    fly = { el: img('fly', w), w, x: fromLeft ? -w : W + w, y: rand(0.35, 0.75) * H, vx: 0, vy: 0, t: 0, life: rand(18, 26), chase: true, dodge: 0 };
+    fly = { el: img('fly', w), w, x: fromLeft ? -w : W + w, y: rand(0.35, 0.75) * H, vx: 0, vy: 0, t: 0, life: rand(18, 26), chase: posture !== 'sleep', dodge: 0 };
+    fly.visit = posture === 'sleep';
     fly.tx = rand(0.15, 0.85) * W; fly.ty = rand(0.3, 0.85) * H;
     props.appendChild(fly.el);
   }
@@ -263,6 +265,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     if (!fly) return;
     const W = window.innerWidth, H = window.innerHeight;
     fly.t += dt;
+    if (fly.visit && !restFly(dt)) return;
     const leaving = fly.t > fly.life;
     if (leaving) { fly.chase = false; fly.tx = fly.x < W / 2 ? -3 * fly.w : W + 3 * fly.w; fly.ty = fly.y - 200; }
     else if (Math.hypot(fly.tx - fly.x, fly.ty - fly.y) < 40 || Math.random() < dt * 0.4) {
@@ -282,6 +285,43 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     const ang = Math.atan2(fly.vy, fly.vx) + Math.PI / 2;
     fly.el.style.transform = `translate3d(${(fly.x - fly.w / 2).toFixed(1)}px, ${(fly.y - fly.w / 3).toFixed(1)}px, 0) rotate(${ang.toFixed(2)}rad) scaleX(${flap.toFixed(2)})`;
     if (leaving && (fly.x < -2 * fly.w || fly.x > W + 2 * fly.w)) { fly.el.remove(); fly = null; flyNext = now() + rand(50000, 110000); }
+  }
+  // While he sleeps a butterfly may come and settle on him (or on the rim of his bed), fan its
+  // wings slowly for a while, and drift off. It leaves at once if he stirs.
+  function restFly(dt) {
+    const asleep = posture === 'sleep' && on && !drag && !air;
+    if (!asleep) { fly.visit = false; fly.chase = false; fly.life = 0; fly.dodge = 0.8; return true; }
+    if (!fly.spot) {
+      const b = on.bed && on.el ? on.el.getBoundingClientRect() : null;
+      fly.spot = b && Math.random() < 0.35
+        ? () => [b.right - b.width * 0.18, b.top + b.height * 0.22]           // the rim of his bed
+        : ((u) => () => {                                                         // on top of him, curled up
+          const c = C('sleep'), mid = (c.w / 2 - c.ax) * k * (anim.mirror ? -1 : 1);
+          return [pos.x + mid + u * c.w * k, pos.y - c.ay * k + 0.06 * L()];
+        })(rand(-0.15, 0.15));
+      fly.rest = rand(9, 16);
+    }
+    const [sx, sy] = fly.spot();
+    if (!fly.resting) {
+      const dx = sx - fly.x, dy = sy - fly.y, d = Math.hypot(dx, dy);
+      if (d < 4) { fly.resting = true; fly.rt = 0; }
+      else {
+        const sp = Math.min(1.3 * L(), d * 2.2);       // slows as it comes in to land
+        fly.vx += ((dx / d) * sp - fly.vx) * Math.min(1, dt * 3);
+        fly.vy += ((dy / d) * sp - fly.vy) * Math.min(1, dt * 3);
+        fly.x += fly.vx * dt; fly.y += fly.vy * dt + Math.sin(fly.t * 7) * 0.25 * L() * dt * Math.min(1, d / L());
+        const flap = 0.25 + 0.75 * Math.abs(Math.sin(fly.t * (d < L() ? 12 : 24)));
+        const ang = Math.atan2(fly.vy, fly.vx) + Math.PI / 2;
+        fly.el.style.transform = `translate3d(${(fly.x - fly.w / 2).toFixed(1)}px, ${(fly.y - fly.w / 3).toFixed(1)}px, 0) rotate(${ang.toFixed(2)}rad) scaleX(${flap.toFixed(2)})`;
+        return false;
+      }
+    }
+    // settled: wings fold and open, slowly
+    fly.rt += dt; fly.x = sx; fly.y = sy; fly.vx = 0; fly.vy = 0;
+    const fan = 0.3 + 0.7 * (0.5 + 0.5 * Math.cos(fly.rt * 1.4));
+    fly.el.style.transform = `translate3d(${(sx - fly.w / 2).toFixed(1)}px, ${(sy - fly.w / 2).toFixed(1)}px, 0) rotate(${(facing * 0.25).toFixed(2)}rad) scaleX(${fan.toFixed(2)})`;
+    if (fly.rt > fly.rest) { fly.visit = false; fly.resting = false; fly.chase = false; fly.life = 0; }
+    return false;
   }
   // claw marks on the wallpaper where he scratched; they fade over a few minutes
   function wallpaperAt(x, y) {
@@ -679,7 +719,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       posture = 'sit'; show('sitidle', 0); step = { clip: 'sitidle', dur: rand(3, 5), rate: C('sitidle').fps };
     }
     stepYarn(dt); stepFly(dt);
-    if (!fly && now() > flyNext && !held && !drag && !air && !laser && !zooming() && !playing() && posture !== 'sleep') spawnFly();
+    if (!fly && now() > flyNext && !held && !drag && !air && !laser && !zooming() && !playing()) spawnFly();
     const c = C(anim.clip);
     tiltTo = 0;
 
@@ -894,6 +934,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     if (drag?.moved && drag.r) rot = drag.th;
     else if (air) { rot = air.rot; oy = OY - 0.3 * L(); }
     else if (Math.abs(tilt) > 0.002) { rot = tilt; oy = OY - 0.3 * L(); }
+    lastRot = rot; lastOy = oy;
     canvas.style.transformOrigin = `${OX}px ${oy.toFixed(1)}px`;
     canvas.style.transform = `translate3d(${(pos.x - OX).toFixed(1)}px, ${(pos.y - OY).toFixed(1)}px, 0)${rot ? ` rotate(${rot.toFixed(4)}rad)` : ''}`;
     const len = L();
@@ -1040,6 +1081,28 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       return sound();
     },
     butterfly() { if (ready && !reduced && !fly) spawnFly(); },
+    // Is the pointer on him (or within a few px of him)? Read from what is actually drawn, so his
+    // head, ears and tail count, and the empty corners around him don't.
+    hitTest(x, y, pad = 10) {
+      if (!ready || !M || canvas.style.opacity === '0') return false;
+      const dx = x - pos.x, dy = y - pos.y + (OY - lastOy);
+      if (Math.abs(dx) > CW || Math.abs(dy) > CH) return false;
+      const co = Math.cos(-lastRot), si = Math.sin(-lastRot);
+      const qx = OX + dx * co - dy * si, qy = lastOy + dx * si + dy * co;
+      const x0 = Math.max(0, Math.round((qx - pad) * dpr)), y0 = Math.max(0, Math.round((qy - pad) * dpr));
+      const x1 = Math.min(canvas.width, Math.round((qx + pad) * dpr)), y1 = Math.min(canvas.height, Math.round((qy + pad) * dpr));
+      if (x1 <= x0 || y1 <= y0) return false;
+      // copied into a small CPU-side canvas first: reading the drawn canvas itself, again and
+      // again, would make the browser keep it off the GPU
+      const w = x1 - x0, h = y1 - y0;
+      if (!probe) { probe = document.createElement('canvas'); probeCtx = probe.getContext('2d', { willReadFrequently: true }); }
+      if (probe.width < w || probe.height < h) { probe.width = Math.max(probe.width, w); probe.height = Math.max(probe.height, h); }
+      probeCtx.clearRect(0, 0, w, h);
+      probeCtx.drawImage(canvas, x0, y0, w, h, 0, 0, w, h);
+      const d = probeCtx.getImageData(0, 0, w, h).data;
+      for (let i = 3; i < d.length; i += 8) if (d[i] > 90) return true;
+      return false;
+    },
     status() {
       if (!ready) return 'Waking up…';
       if (drag?.moved) return 'Being carried';

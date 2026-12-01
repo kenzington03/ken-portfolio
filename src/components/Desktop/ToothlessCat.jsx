@@ -136,6 +136,57 @@ export default function ToothlessCat() {
     };
   }, [menu]);
 
+  // Anywhere on him (head, ears, tail, paws, within a few px) is him: tested against what is
+  // actually drawn, so the space around him stays clickable for the desktop.
+  const menuRef = useRef(menu);
+  menuRef.current = menu;
+  const sayRef = useRef(say);
+  sayRef.current = say;
+  useEffect(() => {
+    if (!petVisible) return undefined;
+    let lastT = 0;
+    let over = false;
+    const onCat = (e) => !!engine.current?.hitTest(e.clientX, e.clientY);
+    const inOwnUi = (e) => e.target.closest?.('[role="menu"], [aria-label="Meet Toothless"]');
+    const down = (e) => {
+      if (e.button !== 0 || inOwnUi(e) || !onCat(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      engine.current.grab(e);
+    };
+    const context = (e) => {
+      if (inOwnUi(e) || !onCat(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setMenu({ x: Math.min(e.clientX, window.innerWidth - 220), y: Math.max(40, e.clientY - 200) });
+    };
+    const move = (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const t = performance.now();
+      if (t - lastT < 60) return;
+      lastT = t;
+      const h = onCat(e);
+      if (h === over) return;
+      over = h;
+      document.body.classList.toggle(styles.catHover, h);
+      // now and then, a reminder of what a right-click does
+      if (!h || sayRef.current || menuRef.current || Date.now() - lastTip.current < 45000) return;
+      lastTip.current = Date.now();
+      setSay('Right-click for tricks');
+      clearTimeout(sayTimer.current);
+      sayTimer.current = setTimeout(() => setSay(''), 2200);
+    };
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('contextmenu', context, true);
+    window.addEventListener('pointermove', move, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('contextmenu', context, true);
+      window.removeEventListener('pointermove', move, { capture: true });
+      document.body.classList.remove(styles.catHover);
+    };
+  }, [petVisible, loaded]);
+
   if (!petVisible) return null;
   const pick = (fn) => () => {
     setMenu(null);
@@ -151,28 +202,7 @@ export default function ToothlessCat() {
         role="button"
         tabIndex={0}
         aria-label="Toothless, the desktop cat. Click to stroke him, drag to pick him up and throw him, right-click for more."
-        onPointerDown={(e) => {
-          if (e.button !== 0) return;
-          e.preventDefault();
-          engine.current?.grab(e);
-        }}
-        onContextMenu={(e) => {
-          // His menu only: the desktop's own must not open under it.
-          e.preventDefault();
-          e.stopPropagation();
-          setMenu({ x: Math.min(e.clientX, window.innerWidth - 220), y: Math.max(40, e.clientY - 200) });
-        }}
         onKeyDown={(e) => e.key === 'Enter' && engine.current?.stroke()}
-        onPointerEnter={(e) => {
-          // A reminder, now and then, of what a right-click does.
-          if (e.pointerType !== 'mouse' || say || menu) return;
-          const now = Date.now();
-          if (now - lastTip.current < 45000) return;
-          lastTip.current = now;
-          setSay('Right-click for tricks');
-          clearTimeout(sayTimer.current);
-          sayTimer.current = setTimeout(() => setSay(''), 2200);
-        }}
       >
         {say && <span className={styles.say}>{say}</span>}
       </div>
