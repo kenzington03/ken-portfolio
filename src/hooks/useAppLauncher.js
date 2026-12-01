@@ -22,6 +22,7 @@ const BubbleShooter = lazy(() => import('../components/apps/BubbleShooter/Bubble
 const EmptyFolder = lazy(() => import('../components/apps/EmptyFolder/EmptyFolder.jsx'));
 const AdobeApp = lazy(() => import('../components/apps/AdobeApp/AdobeApp.jsx'));
 const GetInfo = lazy(() => import('../components/apps/GetInfo/GetInfo.jsx'));
+const Toothless = lazy(() => import('../components/apps/Toothless/Toothless.jsx'));
 
 const APP_REGISTRY = {
   // About and Contact are one card now: Ken in the Mac's Contacts.
@@ -41,6 +42,7 @@ const APP_REGISTRY = {
   photoshop: { title: 'Adobe Photoshop 2026', component: AdobeApp, size: { width: 1100, height: 700 }, fill: true, data: { app: 'photoshop' } },
   illustrator: { title: 'Adobe Illustrator 2026', component: AdobeApp, size: { width: 1100, height: 700 }, fill: true, data: { app: 'illustrator' } },
   getinfo: { title: 'Info', component: GetInfo, size: { width: 300, height: 330 } },
+  toothless: { title: 'Toothless', component: Toothless, size: { width: 400, height: 640 } },
   folder: { title: 'untitled folder', component: EmptyFolder, size: { width: 560, height: 360 } },
   bubbleshooter: { title: 'Bubble Shooter', component: BubbleShooter, size: { width: 480, height: 640 } },
   systempreferences: {

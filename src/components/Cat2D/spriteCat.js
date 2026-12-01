@@ -13,10 +13,10 @@
 // a ball of yarn or a butterfly and pounces on them, scratches the wallpaper (the marks fade
 // in a few minutes), eats from his bowls and sleeps in his bed. Pick him up by the scruff
 // and he dangles; anywhere else and you carry him under the belly; let go and he twists
-// round in the air to land on his feet. With the zoomies he tears all over the screen,
-// leaps far and high, climbs the wallpaper, and a row of blue crystal spines lights up
-// along his back.
+// round in the air to land on his feet. With the zoomies he tears all over the screen at a
+// run, leaps far and high and scrambles up the wallpaper.
 import { readWindows, readSurfaces } from './surfaces.js';
+import { catStore } from './catStore.js';
 
 const BASE = '/cat2d/';
 const VER = 3;                                  // assets are cached for a week: bump with them
@@ -27,7 +27,6 @@ const SWING_G = 15;          // gravity for the swing when held (a touch softer 
 const BOOST = { walk: 1, run: 1.3 };
 const BUDGET = 260e6;        // decoded sheet bytes kept in memory at once
 const ZOOM_MS = 18000;
-const SOUND_KEY = 'toothless-sound';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -50,7 +49,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     display: 'none', willChange: 'transform' });
   layer.appendChild(dot);
 
-  let M = null, SP = null;            // cat.json; spine.json (the line of his back, per frame)
+  let M = null;                       // cat.json
   const blobs = {}, bitmaps = {}, pending = {}, lastUse = {};
   let destroyed = false, ready = false;
   let D = 0.16, k = 0.5;              // screen px per video px; screen px per sheet px
@@ -62,12 +61,12 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
   let surfaces = [], scanT = 0, knownWins = null, goal = null, wins = [];
   let queue = [], step = null;
   let air = null, drag = null, held = false, laser = false, pointer = null;
-  let zoomUntil = 0, zoomOn = false, glow = 0;
+  let zoomUntil = 0, zoomOn = false;
   const zooming = () => now() < zoomUntil;
   let yarn = null, playUntil = 0, fly = null, flyNext = now() + rand(25000, 45000), bowls = null;
   const playing = () => now() < playUntil;
-  let sound = false, meows = 0, lastMeow = 0;
-  try { sound = localStorage.getItem(SOUND_KEY) === '1'; } catch { /* private mode: muted */ }
+  let meows = 0, lastMeow = 0;
+  const sound = () => catStore.get().sound;
   let hitbox = null, follower = null, tilt = 0, tiltTo = 0;
   const visited = [];
   let lastPlan = '';
@@ -91,7 +90,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
 
   // ---- sound: off unless the visitor turns it on; rare, quiet, never from a background tab ----
   function meow(p = 1) {
-    if (!sound || meows >= 3 || now() - lastMeow < 60000 || Math.random() > p) return;
+    if (!sound() || meows >= 3 || now() - lastMeow < 60000 || Math.random() > p) return;
     if (document.visibilityState !== 'visible' || !document.hasFocus()) return;
     meows += 1; lastMeow = now();
     const a = new Audio(`${BASE}${Math.random() < 0.5 ? 'meow' : 'meow2'}.m4a?v=${VER}`);
@@ -131,7 +130,6 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     return pending[name];
   }
   const loaded = (name) => !!bitmaps[name];
-  const loadSpine = () => { if (!SP) { SP = {}; fetch(`${BASE}spine.json?v=${VER}`).then((r) => r.json()).then((j) => { SP = j; }).catch(() => {}); } };
 
   function size() {
     if (!M) return;
@@ -185,7 +183,6 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     else if (t > 0.96) put(f1, 1);
     else { ctx.globalCompositeOperation = 'lighter'; put(f0, 1 - t); put(f1, t); }
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    if (glow > 0.02 && !anim.pivot) spines(t > 0.5 ? f1 : f0, ax, ay);
     ctx.restore();
     // a soft contact shadow under him, behind him (not in the air or held)
     if (!air && !drag?.moved && on && !(step?.jump && step.phase === 1)) {
@@ -196,48 +193,6 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       ctx.translate(OX, OY); ctx.scale(1, 0.12); ctx.translate(-OX, -OY);
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(OX, OY, w / 2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
-  }
-
-  // Zoomies: a row of blue crystal spines grows out along the line of his back (spine.json:
-  // the top edge of every drawn frame, root of the tail to the shoulders), swept back like
-  // fur in the wind, tallest mid-back, with a cold glow. Seen from behind (climbing) they are
-  // a row of lit plates down the middle of his back.
-  function spines(f, ax, ay) {
-    const pts = SP?.[anim.clip]?.[f];
-    if (!pts) return;
-    const len = L(), grow = glow * glow * (3 - 2 * glow), t = now() / 1000;
-    const P = (p) => [OX - ax + (p[0] + C(anim.clip).ax) * k, OY - ay + (p[1] + C(anim.clip).ay) * k];
-    ctx.save();
-    ctx.shadowColor = 'rgba(50,160,255,0.9)'; ctx.shadowBlur = 8 * dpr;
-    const n = pts.length;
-    for (let i = 0; i < n; i++) {
-      if (!pts[i]) continue;
-      const [x, y] = P(pts[i]);
-      const pulse = 0.85 + 0.15 * Math.sin(t * 9 - i * 0.7);
-      if (anim.clip === 'climb') {
-        const r = len * 0.028 * grow * pulse;
-        ctx.fillStyle = 'rgba(150,225,255,0.95)';
-        ctx.beginPath(); ctx.moveTo(x, y - r * 1.6); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * 1.2); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill();
-        continue;
-      }
-      const a = pts[i - 1] || pts[i], b = pts[i + 1] || pts[i];
-      const [x0, y0] = P(a), [x1, y1] = P(b);
-      let tx = x1 - x0, ty = y1 - y0; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
-      let nx = ty, ny = -tx; if (ny > 0) { nx = -nx; ny = -ny; }        // outward: up off his back
-      const h = len * (0.045 + 0.075 * Math.sin((Math.PI * (i + 0.5)) / n)) * grow * pulse;
-      const w = len * 0.048;
-      const bx = x - nx * len * 0.012, by = y - ny * len * 0.012;      // rooted in his back
-      const tipX = bx + nx * h - tx * h * 0.45, tipY = by + ny * h - ty * h * 0.45;   // raked back toward the tail
-      const g = ctx.createLinearGradient(bx, by, tipX, tipY);
-      g.addColorStop(0, 'rgba(30,110,255,0.95)'); g.addColorStop(1, 'rgba(200,245,255,1)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.moveTo(bx - tx * w * 0.5, by - ty * w * 0.5);
-      ctx.quadraticCurveTo(bx + nx * h * 0.55, by + ny * h * 0.55, tipX, tipY);
-      ctx.lineTo(bx + tx * w * 0.5, by + ty * w * 0.5);
-      ctx.closePath(); ctx.fill();
-    }
-    ctx.restore();
   }
 
   function show(clip, f = 0) {
@@ -255,15 +210,17 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
   }
   // two bowls on the floor, just left of the Dock (or right of it if there's no room)
   function placeBowls() {
-    const s = surfaces.find((q) => q.key === 'floorL' && q.x1 - q.x0 > 3.5 * L()) || surfaces.find((q) => q.key === 'floorR' && q.x1 - q.x0 > 3.5 * L());
+    const { food: wantFood, water: wantWater } = catStore.get();
+    if (!wantFood && !wantWater) { if (bowls) { bowls.els.forEach((e) => e.remove()); bowls = null; } return; }
+    const s = surfaces.find((q) => q.key === 'floorL' && q.x1 - q.x0 > 2.2 * L()) || surfaces.find((q) => q.key === 'floorR' && q.x1 - q.x0 > 2.2 * L());
     if (!s) { if (bowls) bowls.els.forEach((e) => { e.style.display = 'none'; }); return; }
     const w = 0.4 * L();
     if (!bowls) { bowls = { els: [img('food', w), img('water', w)] }; bowls.els.forEach((e) => props.appendChild(e)); }
     const left = s.key === 'floorL';
-    const water = left ? s.x1 - 0.9 * L() : s.x0 + 0.9 * L(), food = water + (left ? -0.6 : 0.6) * L();
-    bowls.s = s.key; bowls.x = [food, water];
+    const water = left ? s.x1 - 0.6 * L() : s.x0 + 0.6 * L(), food = water + (left ? -0.55 : 0.55) * L();
+    bowls.s = s.key; bowls.x = [food, water]; bowls.on = [wantFood, wantWater];
     bowls.els.forEach((e, i) => {
-      e.style.display = ''; e.style.width = `${w}px`;
+      e.style.display = bowls.on[i] ? '' : 'none'; e.style.width = `${w}px`;
       e.style.transform = `translate3d(${(bowls.x[i] - w / 2).toFixed(0)}px, ${(s.y - w * 0.8 + 2).toFixed(0)}px, 0)`;
     });
   }
@@ -311,9 +268,11 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     else if (Math.hypot(fly.tx - fly.x, fly.ty - fly.y) < 40 || Math.random() < dt * 0.4) {
       // the next spot: often low, where he can nearly reach it
       fly.tx = clamp(fly.x + rand(-0.4, 0.4) * W, 0.06 * W, 0.94 * W);
-      fly.ty = clamp(Math.random() < 0.6 ? H - rand(1.2, 2.6) * L() : rand(0.25, 0.8) * H, 60, H - 40);
+      const below = on ? on.y : H;
+      fly.ty = clamp(Math.random() < 0.8 ? below - rand(0.7, 2.2) * L() : rand(0.3, 0.8) * H, 60, H - 40);
+      fly.tx = clamp(Math.random() < 0.6 ? pos.x + rand(-3, 3) * L() : fly.tx, 0.06 * W, 0.94 * W);
     }
-    const sp = (fly.dodge > 0 ? 4.5 : 1.6) * L();
+    const sp = (fly.dodge > 0 ? 4 : 1.2) * L();
     fly.dodge -= dt;
     const dx = fly.tx - fly.x, dy = fly.ty - fly.y, d = Math.hypot(dx, dy) || 1;
     fly.vx += ((dx / d) * sp - fly.vx) * Math.min(1, dt * 2.5);
@@ -470,11 +429,13 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     if (!s) return null;
     const steps = [];
     if (on !== s) { const r = hopSteps(s); if (!r) return null; steps.push(...r); }
-    const i = Math.random() < 0.6 ? 0 : 1, bx = bowls.x[i];
+    const out = [0, 1].filter((j) => bowls.on[j]);
+    if (!out.length) return null;
+    const i = pick(out), bx = bowls.x[i];
     const side = (on === s ? pos.x : (s.x0 + s.x1) / 2) < bx ? 1 : -1;
     // stand with his head over the bowl, facing it
     steps.push({ walk: bx - side * 0.46 * L(), nudge: true }, { eat: side }, { clip: 'idle', dur: rand(1.5, 3) });
-    if (Math.random() < 0.5) {
+    if (out.length === 2 && Math.random() < 0.5) {
       const bx2 = bowls.x[1 - i], side2 = bx2 > bx ? 1 : -1;
       steps.push({ walk: bx2 - side2 * 0.46 * L(), nudge: true }, { eat: side2 }, { clip: 'idle', dur: 1.5 });
     }
@@ -491,8 +452,8 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     const r = Math.random();
     const climbTop = () => clamp(pos.y - rand(0.3, 0.65) * H, 60 + 1.1 * L(), pos.y - 2.5 * L());
     const canClimb = pos.y > 0.45 * H && (!on.el || on.dock || !on.el.closest?.('[role="dialog"]'));
-    if (r < 0.25 && x1 - x0 > 2.5 * L()) return [...stand, { walk: pos.x - x0 > x1 - pos.x ? x0 : x1, run: true }];
-    if (r < 0.5 && canClimb) {
+    if (r < 0.3 && x1 - x0 > 2.5 * L()) return [...stand, { walk: pos.x - x0 > x1 - pos.x ? x0 : x1, run: true }];
+    if (r < 0.45 && canClimb) {
       const top = climbTop();
       if (wallClear(pos.x, top - L(), pos.y)) return [...stand, { climb: true, top }];
     }
@@ -502,8 +463,10 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       if (rr) return [...stand, ...rr];
     }
     if (canClimb) { const top = climbTop(); if (wallClear(pos.x, top - L(), pos.y)) return [...stand, { climb: true, top }]; }
-    if (x1 - x0 > 1.5 * L()) return [...stand, { walk: pos.x - x0 > x1 - pos.x ? x0 : x1, run: true }];
-    return [...stand, { clip: 'play' }];
+    if (x1 - x0 > minWalk('run')) return [...stand, { walk: pos.x - x0 > x1 - pos.x ? x0 : x1, run: true }];
+    const any = surfaces.filter((s) => s !== on && usable(s) && link(on, s));
+    const rr = any.length && hopSteps(pick(any));
+    return rr ? [...stand, ...rr] : [...stand, { pounce: true, spot: true }];
   }
 
   function plan() {
@@ -588,13 +551,15 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     const better = reach.filter((s) => dist(s) < here - 0.6 * L()).sort((a, b) => dist(a) - dist(b))[0];
     if (better) { const r = routeTo(better); if (r) return [...stand, ...r]; }
     const dx = p.x - pos.x, up = on.y - p.y;
-    if (Math.abs(dx) < 0.85 * L() && up > -0.2 * L() && up < 2.4 * L()) {
+    // it went behind him: he swings round to keep his eyes on it
+    if (Math.sign(dx) !== facing && Math.abs(dx) > 0.3 * L() && posture === 'stand') return [{ clip: 'turn', turn: true }];
+    if (Math.abs(dx) < 0.9 * L() && up > -0.2 * L() && up < 2.8 * L()) {
       if (p.kind === 'yarn' && Math.random() < 0.4 && Math.sign(dx || facing) === facing) return [...stand, { clip: 'play', kick: true }, { clip: 'idle', dur: 0.2 }];
       return [...stand, { pounce: true }, { clip: 'idle', dur: 0.25 }];
     }
     const tx = clamp(p.x, x0, x1);
-    if (Math.abs(tx - pos.x) > 0.25 * L()) return [...stand, { walk: tx, run: Math.abs(tx - pos.x) > 1.1 * L(), chase: true }];
-    return [...stand, { clip: 'idle', dur: 0.25 }];
+    if (Math.abs(tx - pos.x) > 0.2 * L()) return [...stand, { walk: tx, run: Math.abs(tx - pos.x) > 0.5 * L(), chase: true }];
+    return [...stand, { clip: 'idle', dur: 0.15 }];
   }
 
   const find = (j) => surfaces.find((s) => s.key === j.key && !!s.foot === j.foot);
@@ -619,8 +584,11 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     if (s.walk !== undefined) {
       if (s.surface && on && s.surface !== on.key) { queue = []; step = null; return; }
       const dist = Math.abs(s.walk - pos.x), dir = Math.sign(s.walk - pos.x);
-      let name = s.run && has('run') ? 'run' : 'walk';
-      if (name === 'run' && dist < minWalk('run')) name = 'walk';
+      let name = (s.run || zooming()) && has('run') ? 'run' : 'walk';
+      // with the zoomies he never walks: too short for a run, he leaps from where he is
+      if (zooming() && dist < minWalk('run')) { step = null; return; }
+      // chasing or in a hurry he runs even a short way (the strides shorten to fit)
+      if (name === 'run' && dist < minWalk('run') && !s.chase && !hurry()) name = 'walk';
       if (dist < (s.nudge || s.chase ? 0.1 * L() : minWalk('walk'))) { step = null; return; }
       if (dir !== facing) return turnFirst(s);
       const c = C(name), [l0, l1] = c.loop, b = BOOST[name];
@@ -638,13 +606,13 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       return;
     }
     if (s.pounce) {
-      const p = lure();
+      const p = s.spot ? { x: pos.x + facing * 0.6 * L(), y: pos.y - 1.2 * L(), kind: 'spot' } : lure();
       if (!on || !p) { step = null; return; }
       const dir = Math.sign(p.x - pos.x);
       if (dir && dir !== facing && Math.abs(p.x - pos.x) > 0.15 * L()) return turnFirst(s);
       const [x0, x1] = range(on);
       s.jump = { key: on.key, foot: !!on.foot, lx: clamp(p.x, x0, x1) };
-      s.top = clamp(p.y, on.y - 2.3 * L(), on.y - 0.35 * L());
+      s.top = clamp(p.y, on.y - 2.8 * L(), on.y - 0.35 * L());
       s.quick = true; s.prey = p.kind;
     }
     if (s.jump) {
@@ -838,6 +806,11 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
           if (!b || b.hidden) return fall(0, 200);
           on = b; b.rl = b.el ? b.el.getBoundingClientRect().left : 0; pos.y = b.y; step.phase = 2; anim.f = a1 + 1;
           if (step.prey === 'yarn' && yarn && Math.abs(yarn.x - pos.x) < 0.7 * L()) kickYarn();
+          if (step.prey === 'laser' && pointer) {
+            // where his front paws come down, against where the dot is
+            const hit = Math.hypot(pointer.x - (pos.x + facing * 0.35 * L()), pointer.y - (pos.y - 0.15 * L())) < 0.75 * L();
+            catStore.onPounce?.(hit);
+          }
         }
         return;
       }
@@ -945,7 +918,6 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     const dt = Math.min((t - last) / 1000, 0.05); last = t;
     if (!ready || document.hidden) return;
     update(dt);
-    glow += ((zooming() ? 1 : 0) - glow) * Math.min(1, dt * (zooming() ? 2.2 : 1.2));
     place();
     draw();
   };
@@ -1053,7 +1025,6 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     zoomies() {
       if (!ready || reduced || air) return;
       zoomUntil = now() + ZOOM_MS; zoomOn = true; playUntil = 0;
-      loadSpine();
       ['run', 'turn', 'jump', 'climb'].forEach(ensure); act([]);
     },
     laser(v) {
@@ -1063,11 +1034,25 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       else if (was && !air) act([{ clip: 'sitidle', dur: 3 }], 'sit');
     },
     sound(v) {
-      if (v === undefined) return sound;
-      sound = !!v;
-      try { localStorage.setItem(SOUND_KEY, sound ? '1' : '0'); } catch { /* ignore */ }
-      if (sound) { meows = Math.min(meows, 2); lastMeow = 0; meow(1); }
-      return sound;
+      if (v === undefined) return sound();
+      catStore.set({ sound: !!v });
+      if (v) { meows = Math.min(meows, 2); lastMeow = 0; meow(1); }
+      return sound();
+    },
+    butterfly() { if (ready && !reduced && !fly) spawnFly(); },
+    status() {
+      if (!ready) return 'Waking up…';
+      if (drag?.moved) return 'Being carried';
+      if (air) return 'Falling!';
+      if (zooming()) return 'Zoomies!';
+      if (laser) return 'Chasing the dot';
+      if (fly?.chase) return 'Chasing a butterfly';
+      if (playing()) return 'Playing with yarn';
+      if (anim.clip === 'eat') return 'Eating';
+      if (anim.clip === 'scratch') return 'Scratching';
+      if (posture === 'sleep') return on?.bed ? 'Asleep in his bed' : 'Asleep';
+      if (posture === 'sit') return anim.clip === 'groom' ? 'Washing' : 'Sitting';
+      return step?.walk !== undefined ? 'Out for a walk' : 'Looking around';
     },
     destroy() {
       destroyed = true;

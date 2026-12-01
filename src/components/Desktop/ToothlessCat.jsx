@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useOS } from '../../context/OSContext.jsx';
 import { useMenuExit } from '../../hooks/useMenuExit.js';
+import { catStore, useCatSettings } from '../Cat2D/catStore.js';
 import styles from './ToothlessCat.module.css';
 
 const MET = 'toothless-met'; // he's been introduced (once per browser)
@@ -10,7 +11,8 @@ const MET = 'toothless-met'; // he's been introduced (once per browser)
 // by Cat2D/spriteCat.js (loaded once the desktop is idle); this places his
 // layer, the invisible handle you pick him up by, his speech and his menu.
 export default function ToothlessCat() {
-  const { petVisible, togglePet, helloDismissed } = useOS();
+  const { petVisible, togglePet, helloDismissed, launchApp } = useOS();
+  const settings = useCatSettings();
   const layerRef = useRef(null);
   const hitRef = useRef(null);
   const engine = useRef(null);
@@ -19,21 +21,13 @@ export default function ToothlessCat() {
   // His menu fades out when it closes (macOS), keeping its place while it does.
   const menuFade = useMenuExit(menu, menu);
   const shownMenu = menuFade.value;
-  const [laser, setLaser] = useState(false);
+  const [laser, setLaser] = useState(0);   // how long the dot stays out, ms (0: off)
   const sayTimer = useRef(0);
   const lastTip = useRef(0);
   const hintRef = useRef(null);
   const [hint, setHint] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const holdRef = useRef(false);
-  // his voice: off unless the visitor turns it on (kept between visits)
-  const [sound, setSound] = useState(() => {
-    try {
-      return localStorage.getItem('toothless-sound') === '1';
-    } catch {
-      return false;
-    }
-  });
 
   useEffect(() => {
     if (!petVisible || !layerRef.current) return undefined;
@@ -59,6 +53,7 @@ export default function ToothlessCat() {
         cat.setHitbox(hitRef.current);
         cat.hold(holdRef.current);
         engine.current = cat;
+        catStore.engine = cat;
         setLoaded(true);
       })
       .catch(() => {
@@ -67,6 +62,7 @@ export default function ToothlessCat() {
     return () => {
       gone = true;
       cat?.destroy();
+      if (catStore.engine === cat) catStore.engine = null;
       engine.current = null;
       setLoaded(false);
     };
@@ -106,12 +102,17 @@ export default function ToothlessCat() {
     }
   };
 
-  // The laser pointer: ten seconds of chasing the dot, then he gives up.
+  // The laser pointer: a while chasing the dot (ten seconds from his menu, a game's length
+  // from his app), then he gives up.
   useEffect(() => {
-    engine.current?.laser(laser);
-    document.body.classList.toggle(styles.laserBody, laser);
+    catStore.laser = (ms) => setLaser(ms);
+    return () => { catStore.laser = null; };
+  }, []);
+  useEffect(() => {
+    engine.current?.laser(!!laser);
+    document.body.classList.toggle(styles.laserBody, !!laser);
     if (!laser) return undefined;
-    const t = setTimeout(() => setLaser(false), 10000);
+    const t = setTimeout(() => setLaser(0), laser);
     return () => {
       clearTimeout(t);
       document.body.classList.remove(styles.laserBody);
@@ -211,7 +212,7 @@ export default function ToothlessCat() {
           <button type="button" role="menuitem" onClick={pick(() => engine.current?.stroke())}>
             Stroke him
           </button>
-          <button type="button" role="menuitem" onClick={pick(() => setLaser(true))}>
+          <button type="button" role="menuitem" onClick={pick(() => setLaser(10000))}>
             Laser pointer
           </button>
           <button type="button" role="menuitem" onClick={pick(() => engine.current?.play())}>
@@ -224,13 +225,16 @@ export default function ToothlessCat() {
             Nap time
           </button>
           <i className={styles.sep} />
+          <button type="button" role="menuitem" onClick={pick(() => launchApp('toothless'))}>
+            Open Toothless…
+          </button>
           <button
             type="button"
             role="menuitemcheckbox"
-            aria-checked={sound}
-            onClick={pick(() => setSound(engine.current?.sound(!sound) ?? !sound))}
+            aria-checked={settings.sound}
+            onClick={pick(() => (engine.current ? engine.current.sound(!settings.sound) : catStore.set({ sound: !settings.sound })))}
           >
-            {sound ? 'Mute his meows' : 'Let him meow'}
+            {settings.sound ? 'Mute his meows' : 'Let him meow'}
           </button>
           <button type="button" role="menuitem" onClick={pick(togglePet)}>
             Hide Toothless
