@@ -17,6 +17,30 @@
         ],
         "createdAt": "2026-10-29T23:38:29.519Z",
         "reason": "Claude: the clipped radial-gradient is the halftone dot screen for the optional 'halftone' name style Ken asked for (a print technique, solid ink dots), not decorative gradient text"
+      },
+      {
+        "rule": "layout-transition",
+        "value": "*",
+        "files": [
+          "src/components/OnboardingTour/OnboardingTour.module.css"
+        ],
+        "createdAt": "2026-12-01T06:45:11.216Z",
+        "reason": "Claude triage: tour spotlight is one position:fixed element morphing between targets of different sizes for 0.2s; it causes no layout of other elements, and transform scale would distort its radius and outline"
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "cubic-bezier(0.34, 1.4, 0.5, 1)",
+        "createdAt": "2026-12-01T07:11:34.955Z",
+        "reason": "user confirmed: Ken chose the springy iOS press/slide easing on the iPhone screens (Dec 1)"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/components/IOS26/ios26.module.css"
+        ],
+        "createdAt": "2026-12-01T07:11:34.976Z",
+        "reason": "Claude judgment, delegated by Ken: lock-screen clock's soft white fade matches the iOS 26 lock clock"
       }
     ]
   }

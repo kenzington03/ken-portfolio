@@ -37,6 +37,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
   canvas.setAttribute('aria-hidden', 'true');
   layer.appendChild(canvas);
   const ctx = canvas.getContext('2d');
+  const gc = document.createElement('canvas'), gx = gc.getContext('2d');   // the glow, drawn apart
   const dot = document.createElement('i');
   Object.assign(dot.style, { position: 'absolute', left: '-6px', top: '-6px', width: '12px', height: '12px', borderRadius: '50%',
     background: 'radial-gradient(circle, #fff 0 18%, #ff3b30 40%, rgba(255,59,48,0) 72%)', boxShadow: '0 0 14px 4px rgba(255,59,48,.55)',
@@ -54,7 +55,10 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
   let facing = 1, posture = 'stand', on = null, placed = false;
   let surfaces = [], scanT = 0, knownWins = null, goal = null;
   let queue = [], step = null;
-  let air = null, drag = null, held = false, laser = false, zoom = 0, pointer = null;
+  let air = null, drag = null, held = false, laser = false, pointer = null;
+  // zoomies: a burst of energy for a while; his back lights up blue and he leaps far and high
+  let zoomUntil = 0, zoomOn = false, glow = 0;
+  const zooming = () => performance.now() < zoomUntil;
   let hitbox = null, follower = null, tilt = 0, tiltTo = 0;
   const visited = [];
   let lastPlan = '';
@@ -69,7 +73,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
   const say = (t) => onSay?.(t);
   const C = (name) => M.clips[name];
   const has = (name) => !!(M && M.clips[name]);
-  const fast = () => (zoom > 0 ? 1.25 : laser ? 1.2 : 1);
+  const fast = () => (zooming() ? 1.3 : laser ? 1.2 : 1);
 
   // ---- sheets: fetched once, decoded off the main thread, the least used let go ----------
   const bytesOf = (n) => { const c = C(n); return c.cols * c.w * Math.ceil(c.n / c.cols) * c.h * 4; };
@@ -117,12 +121,13 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     const half = Math.max(left * k, right * k, R);
     CW = Math.ceil(half * 2); OX = CW / 2;
     OY = Math.ceil(Math.max(up * k, R)); CH = Math.ceil(OY + Math.max(down * k, R));
-    canvas.width = Math.round(CW * dpr); canvas.height = Math.round(CH * dpr);
+    canvas.width = gc.width = Math.round(CW * dpr); canvas.height = gc.height = Math.round(CH * dpr);
     canvas.style.width = `${CW}px`; canvas.style.height = `${CH}px`;
     scanT = 0;
   }
 
   // ---- drawing ----------------------------------------------------------------
+  let lastF = 0;
   function draw() {
     const c = C(anim.clip), im = bitmaps[anim.clip];
     if (!c || !im) return;                  // (a sheet still decoding: keep the last picture)
@@ -143,10 +148,16 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       ctx.drawImage(im, (f % c.cols) * c.w, Math.floor(f / c.cols) * c.h, c.w, c.h, OX - ax, OY - ay, c.w * k, c.h * k);
     };
     // the in-between: an exact cross-fade (adding premultiplied pixels), not a double exposure
+    // Only while the drawing moves slowly (under a frame per screen refresh): fast, the two
+    // frames differ too much and a blend would show as a grey double. Kept to the middle of
+    // the step, so each drawn frame is still seen whole most of the time.
+    const df = Math.abs(anim.f - lastF); lastF = anim.f;
+    t = df > 0.75 ? Math.round(t) : clamp((t - 0.25) / 0.5, 0, 1);
     if (t < 0.04 || f1 === f0) put(f0, 1);
     else if (t > 0.96) put(f1, 1);
     else { ctx.globalCompositeOperation = 'lighter'; put(f0, 1 - t); put(f1, t); }
     ctx.restore();
+    if (glow > 0.01 && !anim.pivot) spine(c, im, t > 0.5 ? f1 : f0, ax, ay);
     // a soft contact shadow under him, behind him (not in the air or held)
     if (!air && !drag?.moved && on && !(step?.jump && step.phase === 1)) {
       const w = (posture === 'sit' ? 0.3 : posture === 'sleep' ? 0.46 : 0.5) * L();
@@ -156,6 +167,39 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       ctx.translate(OX, OY); ctx.scale(1, 0.12); ctx.translate(-OX, -OY);
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(OX, OY, w / 2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
+  }
+
+  // Zoomies: a row of blue light along his back, from the root of the tail to the shoulders.
+  // It is the top edge of the drawing itself (the frame minus the frame moved down a little),
+  // cut into plates, so it rides every pose and every frame exactly.
+  function spine(c, im, f, ax, ay) {
+    const len = L(), sx = (f % c.cols) * c.w, sy = Math.floor(f / c.cols) * c.h;
+    const at = (dy) => gx.drawImage(im, sx, sy, c.w, c.h, OX - ax, OY - ay + dy, c.w * k, c.h * k);
+    gx.setTransform(1, 0, 0, 1, 0, 0); gx.globalCompositeOperation = 'source-over'; gx.globalAlpha = 1;
+    gx.clearRect(0, 0, gc.width, gc.height);
+    gx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (anim.mirror) { gx.translate(OX, 0); gx.scale(-1, 1); gx.translate(-OX, 0); }
+    at(0);
+    gx.globalCompositeOperation = 'source-in'; gx.fillStyle = '#5cc2ff'; gx.fillRect(0, 0, CW, CH);
+    gx.globalCompositeOperation = 'destination-out'; at(0.05 * len);
+    gx.globalCompositeOperation = 'destination-in';
+    const x0 = OX - 0.28 * len, x1 = OX + 0.2 * len, pw = 0.042 * len, gap = 0.02 * len;
+    gx.beginPath();
+    // only the height of his back (not the tail curling over it, not his toes)
+    const yTop = OY - 0.7 * len, yH = 0.42 * len;
+    for (let x = x0; x < x1; x += pw + gap) gx.rect(x, yTop, pw, yH);
+    gx.fillStyle = '#000'; gx.fill();
+    const g = gx.createLinearGradient(x0, 0, x1, 0);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.2, '#000'); g.addColorStop(0.85, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    gx.fillStyle = g; gx.fillRect(0, 0, CW, CH);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = Math.min(1, glow);
+    ctx.shadowColor = 'rgba(40,150,255,0.95)'; ctx.shadowBlur = 9 * dpr;
+    ctx.drawImage(gc, 0, 0);
+    ctx.shadowBlur = 0; ctx.drawImage(gc, 0, 0);
+    ctx.restore();
   }
 
   function show(clip, f = 0) {
@@ -216,7 +260,9 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     else { tx = a0; lx = b1; }
     const rise = a.y - b.y, dx = Math.abs(lx - tx);
     if (Math.abs(rise) < 6) return null;
-    if (rise > 1.5 * L() || dx > 2.6 * L() || rise < -5 * L()) return null;
+    // a cat jumps about one and a half lengths up; with the zoomies, far higher and further
+    const up = zooming() ? 5 : 1.5, across = zooming() ? 6 : 2.6;
+    if (rise > up * L() || dx > across * L() || rise < -5 * L()) return null;
     return { tx, lx };
   }
   const reachable = () => surfaces.filter((b) => b !== on && usable(b) && link(on, b));
@@ -240,7 +286,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     const steps = []; let a = on, x = pos.x;
     for (const b of path) {
       const l = link(a, b, x); if (!l) return null;
-      steps.push({ walk: l.tx, run: zoom > 0 || laser, surface: a.key }, { jump: { key: b.key, foot: !!b.foot, lx: l.lx } });
+      steps.push({ walk: l.tx, run: zooming() || laser, surface: a.key }, { jump: { key: b.key, foot: !!b.foot, lx: l.lx } });
       a = b; x = l.lx;
     }
     return steps;
@@ -271,14 +317,19 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     const roomy = x1 - x0 > 0.4 * L();
     const reach = reachable();
     if (laser && pointer) return chase(reach, stand);
-    if (zoom > 0) {
-      zoom -= 1;
-      if (zoom === 0) return [...stand, { clip: 'sitdown' }, { clip: 'sitidle', dur: rand(3, 5) }];
-      const far = surfaces.filter((s) => s !== on && usable(s));
-      const r = far.length && Math.random() < 0.6 ? hopSteps(pick(far)) : null;
+    if (zooming()) {
+      // up, up: the higher the ledge the better, and far ones too
+      const far = surfaces.filter((s) => s !== on && usable(s) && link(on, s));
+      const high = far.filter((s) => s.y < on.y - 0.5 * L()).sort((a, b) => a.y - b.y);
+      const target = high.length && Math.random() < 0.65 ? pick(high.slice(0, 3)) : far.length ? pick(far) : null;
+      const r = target && Math.random() < 0.85 ? hopSteps(target) : null;
       if (r) return [...stand, ...r];
       if (roomy) return [...stand, { walk: pos.x - x0 > x1 - pos.x ? x0 : x1, run: true }];
       return [...stand, { clip: 'play' }];
+    }
+    if (zoomOn) {   // the burst is over: he sits, tail wrapped, catching his breath
+      zoomOn = false;
+      return [...stand, { clip: 'sitdown' }, { clip: 'sitidle', dur: rand(3, 5) }];
     }
     if (goal && performance.now() > goal.at) {
       const g = goal; goal = null;
@@ -390,7 +441,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       if (dir && dir !== facing && Math.abs(s.jump.lx - pos.x) > 8) return turnFirst(s);
       const j = C('jump'), a0 = j.air?.[0] ?? Math.floor(j.n * 0.4);
       s.phase = 0;
-      if (laser || zoom > 0) s.quick = true;          // in a hurry: no long look before he leaps
+      if (laser || zooming()) s.quick = true;          // in a hurry: no long look before he leaps
       // a pounce skips the slow settle into the crouch: straight to the wiggle
       show('jump', s.quick ? Math.floor(a0 * 0.5) : 0);
       return;
@@ -542,7 +593,8 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
         const b = find(step.jump);
         if (!b || b.hidden) { step = null; queue = []; return; }
         const lx = clamp(step.jump.lx, b.x0 + 4, b.x1 - 4);
-        const top = step.top ?? Math.min(pos.y, b.y) - (0.3 * L() + 0.12 * Math.abs(lx - pos.x));
+        let top = step.top ?? Math.min(pos.y, b.y) - (0.3 * L() + 0.12 * Math.abs(lx - pos.x));
+        top = Math.min(Math.max(top, 34 + 0.75 * L()), Math.min(pos.y, b.y) - 4);   // never out the top of the screen
         const G = G_LEN * L();
         const tUp = Math.sqrt((2 * Math.max(1, pos.y - top)) / G), tDown = Math.sqrt((2 * Math.max(1, b.y - top)) / G);
         step.arc = { x0: pos.x, x1: lx, y0: pos.y, top, G, tUp, T: tUp + tDown, t: 0 };
@@ -587,7 +639,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       if (anim.f >= l1) anim.f = l0 + ((anim.f - l0) % (l1 - l0));
       if (step.dur <= 0 && anim.f < l0 + 1) step = null;   // end on the loop's start: the rest pose
       // (don't wait out a long loop for its start: chasing, he can't; idle, not for long)
-      if (step && step.dur < (laser || zoom > 0 ? 0 : -1.5)) step = null;
+      if (step && step.dur < (laser || zooming() ? 0 : -1.5)) step = null;
       return;
     }
     if (anim.f >= c.n - 1) {
@@ -626,6 +678,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     const dt = Math.min((now - last) / 1000, 0.05); last = now;
     if (!ready || document.hidden) return;
     update(dt);
+    glow += ((zooming() ? 1 : 0) - glow) * Math.min(1, dt * (zooming() ? 4 : 1.5));
     place();
     draw();
   };
@@ -711,11 +764,15 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     play() { if (ready && !reduced && !air) act([{ clip: 'play' }, { clip: 'idle', dur: 1.5 }]); },
     nap() {
       if (!ready || air) return;
-      zoom = 0;
+      zoomUntil = 0; zoomOn = false;
       if (canSleep()) act([{ clip: 'sleep', dur: 30 }], 'sleep');
       else act([{ clip: 'sitidle', dur: 20 }], 'sit');
     },
-    zoomies() { if (ready && !reduced && !air) { zoom = 10; ['run', 'turn', 'jump'].forEach(ensure); act([]); } },
+    zoomies() {
+      if (!ready || reduced || air) return;
+      zoomUntil = performance.now() + 18000; zoomOn = true;
+      ['run', 'turn', 'jump'].forEach(ensure); act([]);
+    },
     laser(v) {
       if (!ready || reduced) return;
       const was = laser; laser = v; dot.style.display = v ? 'block' : 'none';
