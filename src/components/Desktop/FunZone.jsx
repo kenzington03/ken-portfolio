@@ -17,6 +17,7 @@ const COLUMNS = [
 ];
 const CELL_W = 84;
 const CELL_H = 92;
+const BED_ON = ['pet', 'terminal'];   // the icons under his bed
 
 export default function FunZone() {
   const { launchApp, togglePet, petVisible, showEasterEggNudge } = useOS();
@@ -46,13 +47,27 @@ export default function FunZone() {
               onClick={(e) => handleClick(item, e)}
             >
               {showEasterEggNudge && item.nudge && <span className={styles.nudgeTooltip}>{NUDGE_TEXT}</span>}
-              <span className={styles.iconGraphic} data-animation-origin data-cat-surface={id === 'pet' ? 'bed' : ''}>
+              <span className={styles.iconGraphic} data-animation-origin data-cat-skip={petVisible && BED_ON.includes(id) ? '' : undefined} data-cat-surface={petVisible && BED_ON.includes(id) ? undefined : ''}>
                 <DesktopIcon src={item.src} icon={item.icon} bg={item.bg} />
               </span>
               <span className={styles.iconLabel}>{item.label}</span>
             </button>
           );
         }),
+      )}
+      {petVisible && (
+        // his bed, on top of his own icon and Terminal's, between the towers
+        <img
+          src="/cat2d/bed.webp?v=3"
+          alt=""
+          aria-hidden
+          className={styles.bed}
+          style={{ left: CELL_W + 4, bottom: CELL_H - 14, width: 2 * CELL_W - 12 }}
+          data-cat-surface="bed"
+          data-cat-y="0.5"
+          data-cat-inset="0.12"
+          draggable={false}
+        />
       )}
     </div>
   );

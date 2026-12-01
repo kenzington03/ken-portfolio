@@ -78,3 +78,12 @@
 .iconButton:hover .nudgeTooltip {
   opacity: 1;
 }
+
+/* Toothless's bed, resting on top of two icons. Not clickable: the icons under it are. */
+.bed {
+  position: absolute;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.28));
+}

@@ -3,48 +3,54 @@
 // (public/cat2d/<action>.webp sprite sheets at 24 fps, cat.json describes them), all drawn
 // from one camera, so every action starts and ends on the same pose in the same place:
 // standing, sitting or asleep. Nothing here is a puppet of parts; each frame is the whole cat.
-// Between two drawn frames the engine cross-fades (exact, in premultiplied alpha), so the
-// motion stays fluid at any speed on any display.
+// Between two drawn frames the engine cross-fades (exact, in premultiplied alpha) while the
+// drawing moves slowly, so the motion stays fluid at any speed on any display.
 //
 // He lives on the page's real surfaces (surfaces.js): the floor, the Dock, window title
-// bars, desktop icons, ledges inside windows. He walks and runs (the body moves exactly as
-// far as the planted paws push, so they don't slide), turns round, jumps between ledges on a
-// real-gravity arc, rides a window you drag, falls when his ledge goes, chases a laser dot
-// and pounces on it. Pick him up anywhere: he hangs from that point and swings like a body
-// on a pivot (by the scruff he dangles; by the rump his head goes down), and when you let go
-// he twists round in the air to land on his feet.
+// bars, desktop icons, ledges inside windows, his bed. He walks and runs (the body moves
+// exactly as far as the planted paws push), turns round, jumps between ledges on a
+// real-gravity arc, rides a window you drag, falls when his ledge goes, chases a laser dot,
+// a ball of yarn or a butterfly and pounces on them, scratches the wallpaper (the marks fade
+// in a few minutes), eats from his bowls and sleeps in his bed. Pick him up by the scruff
+// and he dangles; anywhere else and you carry him under the belly; let go and he twists
+// round in the air to land on his feet. With the zoomies he tears all over the screen,
+// leaps far and high, climbs the wallpaper, and a row of blue crystal spines lights up
+// along his back.
 import { readWindows, readSurfaces } from './surfaces.js';
 
 const BASE = '/cat2d/';
-const VER = 2;                                  // sheets are cached for a week: bump with them
-const CORE = ['idle', 'walk', 'turn', 'sitdown', 'sitidle', 'standup', 'jump', 'held'];
+const VER = 3;                                  // assets are cached for a week: bump with them
+const CORE = ['idle', 'walk', 'turn', 'sitdown', 'sitidle', 'standup', 'jump', 'held', 'carry'];
 const AFTER = { sitdown: 'sit', standup: 'stand', liedown: 'sleep', wake: 'stand' };
 const G_LEN = 20;            // gravity in cat lengths per s² (a cat is ~0.45 m: 9.8 m/s² ≈ 21)
 const SWING_G = 15;          // gravity for the swing when held (a touch softer reads better)
 const BOOST = { walk: 1, run: 1.3 };
 const BUDGET = 260e6;        // decoded sheet bytes kept in memory at once
+const ZOOM_MS = 18000;
+const SOUND_KEY = 'toothless-sound';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (xs) => xs[Math.floor(Math.random() * xs.length)];
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const now = () => performance.now();
 
 export function createSpriteCat({ layer, onSay, onReady } = {}) {
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const canvas = document.createElement('canvas');
-  Object.assign(canvas.style, { position: 'absolute', left: '0', top: '0', pointerEvents: 'none',
-    willChange: 'transform', opacity: '0', transition: 'opacity .35s' });
-  canvas.setAttribute('aria-hidden', 'true');
+  const el = (tag, style) => { const e = document.createElement(tag); Object.assign(e.style, { position: 'absolute', left: '0', top: '0', pointerEvents: 'none' }, style); e.setAttribute('aria-hidden', 'true'); return e; };
+  const marks = el('div', {});                       // scratch marks sit behind everything of his
+  layer.appendChild(marks);
+  const props = el('div', {});                       // bowls, yarn
+  layer.appendChild(props);
+  const canvas = el('canvas', { willChange: 'transform', opacity: '0', transition: 'opacity .35s' });
   layer.appendChild(canvas);
   const ctx = canvas.getContext('2d');
-  const gc = document.createElement('canvas'), gx = gc.getContext('2d');   // the glow, drawn apart
-  const dot = document.createElement('i');
-  Object.assign(dot.style, { position: 'absolute', left: '-6px', top: '-6px', width: '12px', height: '12px', borderRadius: '50%',
+  const dot = el('i', { left: '-6px', top: '-6px', width: '12px', height: '12px', borderRadius: '50%',
     background: 'radial-gradient(circle, #fff 0 18%, #ff3b30 40%, rgba(255,59,48,0) 72%)', boxShadow: '0 0 14px 4px rgba(255,59,48,.55)',
-    pointerEvents: 'none', display: 'none', willChange: 'transform' });
+    display: 'none', willChange: 'transform' });
   layer.appendChild(dot);
 
-  let M = null;                       // cat.json
+  let M = null, SP = null;            // cat.json; spine.json (the line of his back, per frame)
   const blobs = {}, bitmaps = {}, pending = {}, lastUse = {};
   let destroyed = false, ready = false;
   let D = 0.16, k = 0.5;              // screen px per video px; screen px per sheet px
@@ -53,12 +59,15 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
 
   const pos = { x: 0, y: 0 };
   let facing = 1, posture = 'stand', on = null, placed = false;
-  let surfaces = [], scanT = 0, knownWins = null, goal = null;
+  let surfaces = [], scanT = 0, knownWins = null, goal = null, wins = [];
   let queue = [], step = null;
   let air = null, drag = null, held = false, laser = false, pointer = null;
-  // zoomies: a burst of energy for a while; his back lights up blue and he leaps far and high
   let zoomUntil = 0, zoomOn = false, glow = 0;
-  const zooming = () => performance.now() < zoomUntil;
+  const zooming = () => now() < zoomUntil;
+  let yarn = null, playUntil = 0, fly = null, flyNext = now() + rand(25000, 45000), bowls = null;
+  const playing = () => now() < playUntil;
+  let sound = false, meows = 0, lastMeow = 0;
+  try { sound = localStorage.getItem(SOUND_KEY) === '1'; } catch { /* private mode: muted */ }
   let hitbox = null, follower = null, tilt = 0, tiltTo = 0;
   const visited = [];
   let lastPlan = '';
@@ -68,19 +77,37 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
   const L = () => M.baseLen * D;                       // his length on screen, px
   // his paws reach about a third of a length either side of the anchor: keep them on the ledge
   const inset = () => 0.36 * L();
-  const usable = (s) => !s.hidden && s.x1 - s.x0 >= 44;
-  const range = (s) => (s.x1 - s.x0 >= 2 * inset() + 30 ? [s.x0 + inset(), s.x1 - inset()] : [(s.x0 + s.x1) / 2, (s.x0 + s.x1) / 2]);
+  // a ledge too close under the menu bar would put his head out of the screen
+  const usable = (s) => !s.hidden && s.x1 - s.x0 >= 44 && s.y > 40 + 0.72 * L();
+  const range = (s) => {
+    const x0 = Math.max(s.x0, 0.5 * L()), x1 = Math.min(s.x1, window.innerWidth - 0.5 * L());
+    return x1 - x0 >= 2 * inset() + 30 ? [x0 + inset(), x1 - inset()] : [(x0 + x1) / 2, (x0 + x1) / 2];
+  };
   const say = (t) => onSay?.(t);
   const C = (name) => M.clips[name];
   const has = (name) => !!(M && M.clips[name]);
-  const fast = () => (zooming() ? 1.3 : laser ? 1.2 : 1);
+  const fast = () => (zooming() ? 1.35 : laser || fly?.chase || playing() ? 1.2 : 1);
+  const hurry = () => zooming() || laser || !!fly?.chase || playing();
+
+  // ---- sound: off unless the visitor turns it on; rare, quiet, never from a background tab ----
+  function meow(p = 1) {
+    if (!sound || meows >= 3 || now() - lastMeow < 60000 || Math.random() > p) return;
+    if (document.visibilityState !== 'visible' || !document.hasFocus()) return;
+    meows += 1; lastMeow = now();
+    const a = new Audio(`${BASE}${Math.random() < 0.5 ? 'meow' : 'meow2'}.m4a?v=${VER}`);
+    a.volume = 0.18;
+    a.play().catch(() => {});
+  }
 
   // ---- sheets: fetched once, decoded off the main thread, the least used let go ----------
   const bytesOf = (n) => { const c = C(n); return c.cols * c.w * Math.ceil(c.n / c.cols) * c.h * 4; };
-  const clipsOf = (s) => (s.clip ? [s.clip] : s.walk !== undefined ? [s.run ? 'run' : 'walk', 'turn'] : s.jump || s.pounce ? ['jump', 'turn'] : []);
+  const clipsOf = (s) => (s.clip ? [s.clip]
+    : s.walk !== undefined ? [s.run ? 'run' : 'walk', 'turn']
+      : s.jump || s.pounce ? ['jump', 'turn']
+        : s.climb ? ['jump', 'climb'] : s.eat ? ['eat', 'turn'] : []);
   const wanted = () => [...(step ? clipsOf(step.pending || step) : []), ...queue.flatMap(clipsOf)];
   function evict() {
-    const keep = new Set([anim.clip, 'held', 'idle', ...wanted()]);
+    const keep = new Set([anim.clip, 'held', 'carry', 'idle', 'jump', ...wanted()]);
     let total = Object.keys(bitmaps).reduce((s, n) => s + bytesOf(n), 0);
     const order = Object.keys(bitmaps).filter((n) => !keep.has(n)).sort((a, b) => lastUse[a] - lastUse[b]);
     for (const n of order) {
@@ -90,7 +117,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
   }
   function ensure(name) {
     if (!has(name)) return Promise.resolve(false);
-    if (bitmaps[name]) { lastUse[name] = performance.now(); return Promise.resolve(true); }
+    if (bitmaps[name]) { lastUse[name] = now(); return Promise.resolve(true); }
     if (pending[name]) return pending[name];
     const src = blobs[name]
       ? Promise.resolve(blobs[name])
@@ -98,12 +125,13 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     pending[name] = src.then((b) => createImageBitmap(b)).then((bm) => {
       delete pending[name];
       if (destroyed) { bm.close?.(); return false; }
-      bitmaps[name] = bm; lastUse[name] = performance.now(); evict();
+      bitmaps[name] = bm; lastUse[name] = now(); evict();
       return true;
     }).catch(() => { delete pending[name]; return false; });
     return pending[name];
   }
   const loaded = (name) => !!bitmaps[name];
+  const loadSpine = () => { if (!SP) { SP = {}; fetch(`${BASE}spine.json?v=${VER}`).then((r) => r.json()).then((j) => { SP = j; }).catch(() => {}); } };
 
   function size() {
     if (!M) return;
@@ -112,7 +140,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     k = D / M.scale;
     let left = 0, right = 0, up = 0, down = 0, R = 0;
     for (const [name, c] of Object.entries(M.clips)) {
-      if (name === 'held') { R = Math.hypot(c.w, c.h); continue; }
+      if (name === 'held' || name === 'carry' || name === 'climb') { R = Math.max(R, Math.hypot(c.w, c.h)); continue; }
       left = Math.max(left, c.ax); right = Math.max(right, c.w - c.ax);
       up = Math.max(up, c.ay); down = Math.max(down, c.h - c.ay);
       R = Math.max(R, Math.hypot(Math.max(c.ax, c.w - c.ax), c.ay));   // turned round his middle in the air
@@ -121,9 +149,10 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     const half = Math.max(left * k, right * k, R);
     CW = Math.ceil(half * 2); OX = CW / 2;
     OY = Math.ceil(Math.max(up * k, R)); CH = Math.ceil(OY + Math.max(down * k, R));
-    canvas.width = gc.width = Math.round(CW * dpr); canvas.height = gc.height = Math.round(CH * dpr);
+    canvas.width = Math.round(CW * dpr); canvas.height = Math.round(CH * dpr);
     canvas.style.width = `${CW}px`; canvas.style.height = `${CH}px`;
     scanT = 0;
+    if (bowls) placeBowls();
   }
 
   // ---- drawing ----------------------------------------------------------------
@@ -147,17 +176,17 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       ctx.globalAlpha = a;
       ctx.drawImage(im, (f % c.cols) * c.w, Math.floor(f / c.cols) * c.h, c.w, c.h, OX - ax, OY - ay, c.w * k, c.h * k);
     };
-    // the in-between: an exact cross-fade (adding premultiplied pixels), not a double exposure
-    // Only while the drawing moves slowly (under a frame per screen refresh): fast, the two
-    // frames differ too much and a blend would show as a grey double. Kept to the middle of
-    // the step, so each drawn frame is still seen whole most of the time.
+    // The in-between: an exact cross-fade (adding premultiplied pixels), only while the drawing
+    // moves slowly (under a frame per screen refresh) and only in the middle of the step: fast,
+    // two frames differ too much and a blend would show as a grey double.
     const df = Math.abs(anim.f - lastF); lastF = anim.f;
     t = df > 0.75 ? Math.round(t) : clamp((t - 0.25) / 0.5, 0, 1);
     if (t < 0.04 || f1 === f0) put(f0, 1);
     else if (t > 0.96) put(f1, 1);
     else { ctx.globalCompositeOperation = 'lighter'; put(f0, 1 - t); put(f1, t); }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    if (glow > 0.02 && !anim.pivot) spines(t > 0.5 ? f1 : f0, ax, ay);
     ctx.restore();
-    if (glow > 0.01 && !anim.pivot) spine(c, im, t > 0.5 ? f1 : f0, ax, ay);
     // a soft contact shadow under him, behind him (not in the air or held)
     if (!air && !drag?.moved && on && !(step?.jump && step.phase === 1)) {
       const w = (posture === 'sit' ? 0.3 : posture === 'sleep' ? 0.46 : 0.5) * L();
@@ -169,36 +198,45 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     }
   }
 
-  // Zoomies: a row of blue light along his back, from the root of the tail to the shoulders.
-  // It is the top edge of the drawing itself (the frame minus the frame moved down a little),
-  // cut into plates, so it rides every pose and every frame exactly.
-  function spine(c, im, f, ax, ay) {
-    const len = L(), sx = (f % c.cols) * c.w, sy = Math.floor(f / c.cols) * c.h;
-    const at = (dy) => gx.drawImage(im, sx, sy, c.w, c.h, OX - ax, OY - ay + dy, c.w * k, c.h * k);
-    gx.setTransform(1, 0, 0, 1, 0, 0); gx.globalCompositeOperation = 'source-over'; gx.globalAlpha = 1;
-    gx.clearRect(0, 0, gc.width, gc.height);
-    gx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (anim.mirror) { gx.translate(OX, 0); gx.scale(-1, 1); gx.translate(-OX, 0); }
-    at(0);
-    gx.globalCompositeOperation = 'source-in'; gx.fillStyle = '#5cc2ff'; gx.fillRect(0, 0, CW, CH);
-    gx.globalCompositeOperation = 'destination-out'; at(0.05 * len);
-    gx.globalCompositeOperation = 'destination-in';
-    const x0 = OX - 0.28 * len, x1 = OX + 0.2 * len, pw = 0.042 * len, gap = 0.02 * len;
-    gx.beginPath();
-    // only the height of his back (not the tail curling over it, not his toes)
-    const yTop = OY - 0.7 * len, yH = 0.42 * len;
-    for (let x = x0; x < x1; x += pw + gap) gx.rect(x, yTop, pw, yH);
-    gx.fillStyle = '#000'; gx.fill();
-    const g = gx.createLinearGradient(x0, 0, x1, 0);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.2, '#000'); g.addColorStop(0.85, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    gx.fillStyle = g; gx.fillRect(0, 0, CW, CH);
+  // Zoomies: a row of blue crystal spines grows out along the line of his back (spine.json:
+  // the top edge of every drawn frame, root of the tail to the shoulders), swept back like
+  // fur in the wind, tallest mid-back, with a cold glow. Seen from behind (climbing) they are
+  // a row of lit plates down the middle of his back.
+  function spines(f, ax, ay) {
+    const pts = SP?.[anim.clip]?.[f];
+    if (!pts) return;
+    const len = L(), grow = glow * glow * (3 - 2 * glow), t = now() / 1000;
+    const P = (p) => [OX - ax + (p[0] + C(anim.clip).ax) * k, OY - ay + (p[1] + C(anim.clip).ay) * k];
     ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = Math.min(1, glow);
-    ctx.shadowColor = 'rgba(40,150,255,0.95)'; ctx.shadowBlur = 9 * dpr;
-    ctx.drawImage(gc, 0, 0);
-    ctx.shadowBlur = 0; ctx.drawImage(gc, 0, 0);
+    ctx.shadowColor = 'rgba(50,160,255,0.9)'; ctx.shadowBlur = 8 * dpr;
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      if (!pts[i]) continue;
+      const [x, y] = P(pts[i]);
+      const pulse = 0.85 + 0.15 * Math.sin(t * 9 - i * 0.7);
+      if (anim.clip === 'climb') {
+        const r = len * 0.028 * grow * pulse;
+        ctx.fillStyle = 'rgba(150,225,255,0.95)';
+        ctx.beginPath(); ctx.moveTo(x, y - r * 1.6); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * 1.2); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill();
+        continue;
+      }
+      const a = pts[i - 1] || pts[i], b = pts[i + 1] || pts[i];
+      const [x0, y0] = P(a), [x1, y1] = P(b);
+      let tx = x1 - x0, ty = y1 - y0; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+      let nx = ty, ny = -tx; if (ny > 0) { nx = -nx; ny = -ny; }        // outward: up off his back
+      const h = len * (0.045 + 0.075 * Math.sin((Math.PI * (i + 0.5)) / n)) * grow * pulse;
+      const w = len * 0.048;
+      const bx = x - nx * len * 0.012, by = y - ny * len * 0.012;      // rooted in his back
+      const tipX = bx + nx * h - tx * h * 0.45, tipY = by + ny * h - ty * h * 0.45;   // raked back toward the tail
+      const g = ctx.createLinearGradient(bx, by, tipX, tipY);
+      g.addColorStop(0, 'rgba(30,110,255,0.95)'); g.addColorStop(1, 'rgba(200,245,255,1)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(bx - tx * w * 0.5, by - ty * w * 0.5);
+      ctx.quadraticCurveTo(bx + nx * h * 0.55, by + ny * h * 0.55, tipX, tipY);
+      ctx.lineTo(bx + tx * w * 0.5, by + ty * w * 0.5);
+      ctx.closePath(); ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -209,9 +247,112 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     return true;
   }
 
+  // ---- props: bowls, yarn, butterflies, scratch marks -------------------------------
+  function img(name, w) {
+    const i = el('img', { width: `${w}px`, height: 'auto', willChange: 'transform' });
+    i.src = `${BASE}${name}.webp?v=${VER}`; i.alt = ''; i.decoding = 'async';
+    return i;
+  }
+  // two bowls on the floor, just left of the Dock (or right of it if there's no room)
+  function placeBowls() {
+    const s = surfaces.find((q) => q.key === 'floorL' && q.x1 - q.x0 > 3.5 * L()) || surfaces.find((q) => q.key === 'floorR' && q.x1 - q.x0 > 3.5 * L());
+    if (!s) { if (bowls) bowls.els.forEach((e) => { e.style.display = 'none'; }); return; }
+    const w = 0.4 * L();
+    if (!bowls) { bowls = { els: [img('food', w), img('water', w)] }; bowls.els.forEach((e) => props.appendChild(e)); }
+    const left = s.key === 'floorL';
+    const water = left ? s.x1 - 0.9 * L() : s.x0 + 0.9 * L(), food = water + (left ? -0.6 : 0.6) * L();
+    bowls.s = s.key; bowls.x = [food, water];
+    bowls.els.forEach((e, i) => {
+      e.style.display = ''; e.style.width = `${w}px`;
+      e.style.transform = `translate3d(${(bowls.x[i] - w / 2).toFixed(0)}px, ${(s.y - w * 0.8 + 2).toFixed(0)}px, 0)`;
+    });
+  }
+  // a ball of yarn: rolls, slows, and the cat bats it about
+  function spawnYarn() {
+    const r = 0.13 * L();
+    if (!yarn) { yarn = { el: img('yarn', 2 * r) }; props.appendChild(yarn.el); }
+    const [x0, x1] = on ? [on.x0 + r, on.x1 - r] : [r, window.innerWidth - r];
+    yarn.s = on; yarn.r = r; yarn.vx = 0; yarn.rot = 0; yarn.fade = 0;
+    yarn.x = clamp(pos.x + facing * 1.3 * L(), x0, x1); yarn.y = on ? on.y : window.innerHeight - 1;
+    yarn.el.style.opacity = '1'; yarn.el.style.transition = 'opacity .6s';
+  }
+  function kickYarn() {
+    if (!yarn) return;
+    yarn.vx = facing * rand(1.6, 3.2) * L() * (Math.random() < 0.2 ? -1 : 1);
+    say(pick(['!', 'mrrp!', '']));
+  }
+  function stepYarn(dt) {
+    if (!yarn) return;
+    const s = yarn.s && surfaces.find((q) => q.key === yarn.s.key && !!q.foot === !!yarn.s.foot);
+    if (s) { yarn.y = s.y; yarn.s = s; }
+    const x0 = (s ? s.x0 : 0) + yarn.r, x1 = (s ? s.x1 : window.innerWidth) - yarn.r;
+    yarn.x += yarn.vx * dt; yarn.vx *= Math.exp(-1.8 * dt);
+    if (yarn.x < x0) { yarn.x = x0; yarn.vx = Math.abs(yarn.vx) * 0.5; }
+    if (yarn.x > x1) { yarn.x = x1; yarn.vx = -Math.abs(yarn.vx) * 0.5; }
+    yarn.rot += (yarn.vx / yarn.r) * dt;
+    yarn.el.style.transform = `translate3d(${(yarn.x - yarn.r).toFixed(1)}px, ${(yarn.y - 2 * yarn.r + 2).toFixed(1)}px, 0) rotate(${yarn.rot.toFixed(3)}rad)`;
+    if (!playing() && !yarn.fade) { yarn.fade = now() + 20000; }
+    if (yarn.fade && now() > yarn.fade) { yarn.el.style.opacity = '0'; if (now() > yarn.fade + 700) { yarn.el.remove(); yarn = null; } }
+  }
+  // a butterfly: drifts in from an edge, flutters about for a while, flies off
+  function spawnFly() {
+    const w = 0.24 * L(), W = window.innerWidth, H = window.innerHeight;
+    const fromLeft = Math.random() < 0.5;
+    fly = { el: img('fly', w), w, x: fromLeft ? -w : W + w, y: rand(0.35, 0.75) * H, vx: 0, vy: 0, t: 0, life: rand(18, 26), chase: true, dodge: 0 };
+    fly.tx = rand(0.15, 0.85) * W; fly.ty = rand(0.3, 0.85) * H;
+    props.appendChild(fly.el);
+  }
+  function stepFly(dt) {
+    if (!fly) return;
+    const W = window.innerWidth, H = window.innerHeight;
+    fly.t += dt;
+    const leaving = fly.t > fly.life;
+    if (leaving) { fly.chase = false; fly.tx = fly.x < W / 2 ? -3 * fly.w : W + 3 * fly.w; fly.ty = fly.y - 200; }
+    else if (Math.hypot(fly.tx - fly.x, fly.ty - fly.y) < 40 || Math.random() < dt * 0.4) {
+      // the next spot: often low, where he can nearly reach it
+      fly.tx = clamp(fly.x + rand(-0.4, 0.4) * W, 0.06 * W, 0.94 * W);
+      fly.ty = clamp(Math.random() < 0.6 ? H - rand(1.2, 2.6) * L() : rand(0.25, 0.8) * H, 60, H - 40);
+    }
+    const sp = (fly.dodge > 0 ? 4.5 : 1.6) * L();
+    fly.dodge -= dt;
+    const dx = fly.tx - fly.x, dy = fly.ty - fly.y, d = Math.hypot(dx, dy) || 1;
+    fly.vx += ((dx / d) * sp - fly.vx) * Math.min(1, dt * 2.5);
+    fly.vy += ((dy / d) * sp - fly.vy) * Math.min(1, dt * 2.5);
+    fly.x += fly.vx * dt; fly.y += (fly.vy + Math.sin(fly.t * 7) * 0.6 * L()) * dt;
+    const flap = 0.25 + 0.75 * Math.abs(Math.sin(fly.t * 24));
+    const ang = Math.atan2(fly.vy, fly.vx) + Math.PI / 2;
+    fly.el.style.transform = `translate3d(${(fly.x - fly.w / 2).toFixed(1)}px, ${(fly.y - fly.w / 3).toFixed(1)}px, 0) rotate(${ang.toFixed(2)}rad) scaleX(${flap.toFixed(2)})`;
+    if (leaving && (fly.x < -2 * fly.w || fly.x > W + 2 * fly.w)) { fly.el.remove(); fly = null; flyNext = now() + rand(50000, 110000); }
+  }
+  // claw marks on the wallpaper where he scratched; they fade over a few minutes
+  function wallpaperAt(x, y) {
+    const e = document.elementFromPoint(x, y);
+    return !!e && !e.closest('[role="dialog"], [data-window-titlebar], [data-cat-dock], button, a, img');
+  }
+  function addMarks(x, y) {
+    if (!wallpaperAt(x, y)) return;
+    const h = 0.32 * L(), w = 0.2 * L();
+    const m = el('div', { width: `${w}px`, height: `${h}px`, transform: `translate3d(${(x - w / 2).toFixed(0)}px, ${(y - h / 2).toFixed(0)}px, 0) rotate(${(facing * 8).toFixed(0)}deg)`,
+      opacity: '0.75', transition: 'opacity 180s linear', mixBlendMode: 'soft-light' });
+    m.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 20 32"><g fill="none" stroke="#fff" stroke-linecap="round">${
+      [3, 8, 13, 17].map((x0, i) => `<path d="M${x0} ${2 + i % 2} Q${x0 + 1.4} 16 ${x0 + 0.4} ${28 - (i % 3)}" stroke-width="${i === 1 || i === 2 ? 1.6 : 1.1}"/>`).join('')}</g></svg>`;
+    marks.appendChild(m);
+    while (marks.childElementCount > 6) marks.firstChild.remove();
+    requestAnimationFrame(() => requestAnimationFrame(() => { m.style.opacity = '0'; }));
+    setTimeout(() => m.remove(), 182000);
+  }
+
+  // what he is chasing, if anything: the laser dot, a butterfly, his yarn
+  function lure() {
+    if (laser && pointer) return { x: pointer.x, y: pointer.y, kind: 'laser' };
+    if (fly?.chase) return { x: fly.x, y: fly.y, kind: 'fly' };
+    if (yarn && playing()) return { x: yarn.x, y: yarn.y - yarn.r, kind: 'yarn' };
+    return null;
+  }
+
   // ---- the world ----------------------------------------------------------------
   function scan() {
-    const wins = readWindows();
+    wins = readWindows();
     const out = [];
     for (const s of readSurfaces(wins, 40)) {
       if (s.key !== 'floor') { out.push(s); continue; }
@@ -223,13 +364,14 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       out.push({ ...s, key: 'floorR', step: null, x0: s.step.x1 + 8, x1: window.innerWidth - 6 });
     }
     surfaces = out;
-    if (knownWins) for (const w of wins) if (!knownWins.has(w.el)) goal = { win: w.el, at: performance.now() + 900 };
+    if (knownWins) for (const w of wins) if (!knownWins.has(w.el)) goal = { win: w.el, at: now() + 900 };
     knownWins = new Set(wins.map((w) => w.el));
     if (on && !drag && !air) {
       const same = surfaces.find((s) => s.key === on.key && !!s.foot === !!on.foot);
       if (!same || same.hidden) fall();
       else { same.rl = same.el ? same.el.getBoundingClientRect().left : 0; on = same; }
     }
+    placeBowls();
   }
 
   function ride() {
@@ -244,7 +386,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
         pos.x += dx; on.rl = r.left;
         on.x0 = Math.max(on.x0 + dx, 4); on.x1 = Math.min(on.x1 + dx, window.innerWidth - 4);
       }
-      on.y = on.foot ? r.bottom : r.top;
+      on.y = on.foot ? r.bottom : on.fy !== undefined ? r.top + r.height * on.fy : r.top;
     } else on.y = window.innerHeight - 1;
     pos.y = on.y;
     if (pos.x < on.x0 - 4 || pos.x > on.x1 + 4) fall();
@@ -261,8 +403,8 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     const rise = a.y - b.y, dx = Math.abs(lx - tx);
     if (Math.abs(rise) < 6) return null;
     // a cat jumps about one and a half lengths up; with the zoomies, far higher and further
-    const up = zooming() ? 5 : 1.5, across = zooming() ? 6 : 2.6;
-    if (rise > up * L() || dx > across * L() || rise < -5 * L()) return null;
+    const up = zooming() ? 5 : 1.5, across = zooming() ? 7 : 2.6;
+    if (rise > up * L() || dx > across * L() || rise < -6 * L()) return null;
     return { tx, lx };
   }
   const reachable = () => surfaces.filter((b) => b !== on && usable(b) && link(on, b));
@@ -286,15 +428,20 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     const steps = []; let a = on, x = pos.x;
     for (const b of path) {
       const l = link(a, b, x); if (!l) return null;
-      steps.push({ walk: l.tx, run: zooming() || laser, surface: a.key }, { jump: { key: b.key, foot: !!b.foot, lx: l.lx } });
+      steps.push({ walk: l.tx, run: hurry(), surface: a.key }, { jump: { key: b.key, foot: !!b.foot, lx: l.lx } });
       a = b; x = l.lx;
     }
     return steps;
   }
   function hopSteps(b) {
     const r = routeTo(b);
-    if (r) { visited.push(b.key); if (visited.length > 4) visited.shift(); }
+    if (r) { visited.push(b.key); if (visited.length > 5) visited.shift(); }
     return r;
+  }
+  // the wallpaper is clear straight up from here (no window in the way)
+  function wallClear(x, yTop, yBot) {
+    const w = 0.3 * L();
+    return !wins.some((q) => x + w > q.r.left && x - w < q.r.right && yTop < q.r.bottom && yBot > q.r.top);
   }
 
   // ---- plans --------------------------------------------------------------------
@@ -306,6 +453,58 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
   }
   const canSleep = () => has('liedown') && has('sleep') && has('wake');
   const act = (steps, want = 'stand') => { queue = [...toPosture(want), ...steps]; step = null; queue.flatMap(clipsOf).forEach(ensure); };
+  const bed = () => surfaces.find((s) => s.bed && usable(s));
+
+  function sleepPlan() {
+    const b = bed();
+    if (b && on !== b && on?.bed !== true) {
+      const r = hopSteps(b);
+      if (r) return [...toPosture('stand'), ...r, { walk: (b.x0 + b.x1) / 2, nudge: true }, ...[{ clip: 'sitdown' }, { clip: 'liedown' }], { clip: 'sleep', dur: rand(20, 40) }];
+    }
+    return [...toPosture('sleep'), { clip: 'sleep', dur: rand(14, 28) }];
+  }
+
+  function eatPlan() {
+    if (!bowls || !has('eat')) return null;
+    const s = surfaces.find((q) => q.key === bowls.s);
+    if (!s) return null;
+    const steps = [];
+    if (on !== s) { const r = hopSteps(s); if (!r) return null; steps.push(...r); }
+    const i = Math.random() < 0.6 ? 0 : 1, bx = bowls.x[i];
+    const side = (on === s ? pos.x : (s.x0 + s.x1) / 2) < bx ? 1 : -1;
+    // stand with his head over the bowl, facing it
+    steps.push({ walk: bx - side * 0.46 * L(), nudge: true }, { eat: side }, { clip: 'idle', dur: rand(1.5, 3) });
+    if (Math.random() < 0.5) {
+      const bx2 = bowls.x[1 - i], side2 = bx2 > bx ? 1 : -1;
+      steps.push({ walk: bx2 - side2 * 0.46 * L(), nudge: true }, { eat: side2 }, { clip: 'idle', dur: 1.5 });
+    }
+    return [...toPosture('stand'), ...steps];
+  }
+
+  function zoomPlan(stand) {
+    const W = window.innerWidth, H = window.innerHeight;
+    const [x0, x1] = range(on);
+    const mid = (s) => (s.x0 + s.x1) / 2;
+    // all over the screen: the far ones first, the recent ones least
+    const cands = surfaces.filter((s) => s !== on && usable(s) && link(on, s));
+    const score = (s) => Math.hypot(mid(s) - pos.x, s.y - pos.y) * (visited.includes(s.key) ? 0.2 : 1) * rand(0.5, 1.6);
+    const r = Math.random();
+    const climbTop = () => clamp(pos.y - rand(0.3, 0.65) * H, 60 + 1.1 * L(), pos.y - 2.5 * L());
+    const canClimb = pos.y > 0.45 * H && (!on.el || on.dock || !on.el.closest?.('[role="dialog"]'));
+    if (r < 0.25 && x1 - x0 > 2.5 * L()) return [...stand, { walk: pos.x - x0 > x1 - pos.x ? x0 : x1, run: true }];
+    if (r < 0.5 && canClimb) {
+      const top = climbTop();
+      if (wallClear(pos.x, top - L(), pos.y)) return [...stand, { climb: true, top }];
+    }
+    if (cands.length) {
+      const best = cands.sort((a, b) => score(b) - score(a))[0];
+      const rr = hopSteps(best);
+      if (rr) return [...stand, ...rr];
+    }
+    if (canClimb) { const top = climbTop(); if (wallClear(pos.x, top - L(), pos.y)) return [...stand, { climb: true, top }]; }
+    if (x1 - x0 > 1.5 * L()) return [...stand, { walk: pos.x - x0 > x1 - pos.x ? x0 : x1, run: true }];
+    return [...stand, { clip: 'play' }];
+  }
 
   function plan() {
     if (!on) return [{ wait: 0.2 }];
@@ -316,27 +515,20 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     if (posture === 'stand' && x1 > x0 && (pos.x < x0 - 2 || pos.x > x1 + 2)) return [{ walk: clamp(pos.x, x0, x1), nudge: true }];
     const roomy = x1 - x0 > 0.4 * L();
     const reach = reachable();
-    if (laser && pointer) return chase(reach, stand);
-    if (zooming()) {
-      // up, up: the higher the ledge the better, and far ones too
-      const far = surfaces.filter((s) => s !== on && usable(s) && link(on, s));
-      const high = far.filter((s) => s.y < on.y - 0.5 * L()).sort((a, b) => a.y - b.y);
-      const target = high.length && Math.random() < 0.65 ? pick(high.slice(0, 3)) : far.length ? pick(far) : null;
-      const r = target && Math.random() < 0.85 ? hopSteps(target) : null;
-      if (r) return [...stand, ...r];
-      if (roomy) return [...stand, { walk: pos.x - x0 > x1 - pos.x ? x0 : x1, run: true }];
-      return [...stand, { clip: 'play' }];
-    }
+    const lu = lure();
+    if (lu && (lu.kind !== 'fly' || posture !== 'sleep')) return chase(reach, stand, lu);
+    if (zooming()) return zoomPlan(stand);
     if (zoomOn) {   // the burst is over: he sits, tail wrapped, catching his breath
-      zoomOn = false;
+      zoomOn = false; meow(0.5);
       return [...stand, { clip: 'sitdown' }, { clip: 'sitidle', dur: rand(3, 5) }];
     }
-    if (goal && performance.now() > goal.at) {
+    if (goal && now() > goal.at) {
       const g = goal; goal = null;
       const s = surfaces.find((q) => q.el && !q.foot && usable(q) && q.el.matches('[data-window-titlebar]') && g.win.contains(q.el));
       const r = s && Math.random() < 0.7 && hopSteps(s);
       if (r) return [...stand, ...r, { clip: 'idle', dur: rand(1.5, 3) }];
     }
+    if (on.bed && posture !== 'sleep' && canSleep() && Math.random() < 0.5) return [{ clip: 'sitdown' }, { clip: 'liedown' }, { clip: 'sleep', dur: rand(20, 40) }].slice(posture === 'sit' ? 1 : 0);
     if (!roomy) {   // a perch (an icon): sit a while, wash, then hop off
       const stay = usable(on) && Math.random() < 0.6;
       if (stay && posture !== 'sit') return [...toPosture('sit'), { clip: 'sitidle', dur: rand(4, 9) }];
@@ -345,8 +537,11 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       return r ? [...stand, ...r] : [...toPosture('sit'), { clip: 'sitidle', dur: rand(4, 8) }];
     }
     const fresh = reach.filter((s) => !visited.includes(s.key));
+    const scratchX = pos.x + facing * 0.45 * L(), scratchY = pos.y - 0.75 * L();
+    const canScratch = has('scratch') && (!on.el || on.dock) && wallpaperAt(scratchX, scratchY);
     const choices = [
       ['walk', 6], ['run', 1.2], ['sit', 2.5], ['groom', 2], ['idle', 2], ['stretch', 1], ['play', 1],
+      ['scratch', canScratch ? 1.1 : 0], ['eat', bowls && has('eat') ? 1.3 : 0],
       ['sleep', canSleep() ? 1.4 : 0], ['hop', reach.length ? 3.4 : 0], ['trip', surfaces.length > 4 ? 1.3 : 0],
     ];
     let r = Math.random() * choices.reduce((s, c) => s + c[1], 0);
@@ -365,9 +560,11 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       case 'idle': return [...stand, { clip: 'idle', dur: rand(3, 6) }];
       case 'stretch': return [...stand, { clip: 'stretch' }, { clip: 'idle', dur: 1.5 }];
       case 'play': return [...stand, { clip: 'play' }, { clip: 'idle', dur: 1.5 }];
+      case 'scratch': return [...stand, { clip: 'scratch', marks: true }, { clip: 'idle', dur: 1.5 }];
+      case 'eat': return eatPlan() || [...stand, { clip: 'idle', dur: 2 }];
       case 'groom': return [...toPosture('sit'), { clip: 'sitidle', dur: rand(1.5, 3) }, { clip: 'groom' }, { clip: 'sitidle', dur: rand(3, 5) }];
       case 'sit': return [...toPosture('sit'), { clip: 'sitidle', dur: rand(5, 10) }];
-      case 'sleep': return [...toPosture('sleep'), { clip: 'sleep', dur: rand(14, 28) }];
+      case 'sleep': return sleepPlan();
       case 'hop': {
         const s = hopSteps(pick(fresh.length ? fresh : reach));
         return s ? [...stand, ...s, { clip: 'idle', dur: rand(1.5, 3) }] : [...stand, { clip: 'idle', dur: 3 }];
@@ -382,16 +579,19 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     }
   }
 
-  // The laser: he runs for the dot, steers as it moves, and pounces when it's in reach.
-  function chase(reach, stand) {
+  // Chasing: he runs for it, steers as it moves, and pounces when it's in reach (a yarn ball
+  // on the ground he sometimes bats instead).
+  function chase(reach, stand, p) {
     const [x0, x1] = range(on);
-    const p = pointer;
     const dist = (s) => Math.hypot(clamp(p.x, s.x0, s.x1) - p.x, s.y - p.y);
     const here = dist(on);
     const better = reach.filter((s) => dist(s) < here - 0.6 * L()).sort((a, b) => dist(a) - dist(b))[0];
     if (better) { const r = routeTo(better); if (r) return [...stand, ...r]; }
     const dx = p.x - pos.x, up = on.y - p.y;
-    if (Math.abs(dx) < 0.8 * L() && up > -0.2 * L() && up < 2.4 * L()) return [...stand, { pounce: true }, { clip: 'idle', dur: 0.25 }];
+    if (Math.abs(dx) < 0.85 * L() && up > -0.2 * L() && up < 2.4 * L()) {
+      if (p.kind === 'yarn' && Math.random() < 0.4 && Math.sign(dx || facing) === facing) return [...stand, { clip: 'play', kick: true }, { clip: 'idle', dur: 0.2 }];
+      return [...stand, { pounce: true }, { clip: 'idle', dur: 0.25 }];
+    }
     const tx = clamp(p.x, x0, x1);
     if (Math.abs(tx - pos.x) > 0.25 * L()) return [...stand, { walk: tx, run: Math.abs(tx - pos.x) > 1.1 * L(), chase: true }];
     return [...stand, { clip: 'idle', dur: 0.25 }];
@@ -402,7 +602,14 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
   // ---- locomotion: in, loop (as long as needed), out; the body moves as the paws push ----
   function carry(c, a, b) { let d = 0; for (let i = a; i < b; i++) d += c.v[i] || 0; return d * D; }
   const minWalk = (gait = 'walk') => { const c = C(gait); return c ? 0.55 * BOOST[gait] * (carry(c, 0, c.loop[0]) + carry(c, c.loop[1], c.n)) : 40; };
-  const turnFirst = (s) => { queue.unshift(s); step = { clip: 'turn', turn: true }; show('turn'); };
+  const turnFirst = (s) => { queue.unshift(s); step = { clip: 'turn', turn: true, rate: C('turn').fps * fast() }; show('turn'); };
+
+  function arcTo(b, lx, top) {
+    const G = G_LEN * L();
+    top = Math.min(Math.max(top, 34 + 0.85 * L()), Math.min(pos.y, b.y) - 4);   // never out the top of the screen
+    const tUp = Math.sqrt((2 * Math.max(1, pos.y - top)) / G), tDown = Math.sqrt((2 * Math.max(1, b.y - top)) / G);
+    return { x0: pos.x, x1: lx, y0: pos.y, top, G, tUp, T: tUp + tDown, t: 0 };
+  }
 
   function startStep(s) {
     // wait for the sheets this step needs (normally already decoded ahead)
@@ -414,25 +621,31 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       const dist = Math.abs(s.walk - pos.x), dir = Math.sign(s.walk - pos.x);
       let name = s.run && has('run') ? 'run' : 'walk';
       if (name === 'run' && dist < minWalk('run')) name = 'walk';
-      if (dist < (s.nudge || s.chase ? 0.12 * L() : minWalk('walk'))) { step = null; return; }
+      if (dist < (s.nudge || s.chase ? 0.1 * L() : minWalk('walk'))) { step = null; return; }
       if (dir !== facing) return turnFirst(s);
       const c = C(name), [l0, l1] = c.loop, b = BOOST[name];
       const din = carry(c, 0, l0) * b, dout = carry(c, l1, c.n) * b;
       s.gait = name; s.left = dist; s.dir = dir;
-      // a short walk: the setting-off and settling strides, shortened to fit
-      s.scale = Math.min(1, dist / (din + dout));
+      s.scale = Math.min(1, dist / (din + dout));     // a short walk: the first and last strides, shortened
       s.rate = c.fps * (name === 'run' || s.chase ? fast() : 1);
       show(name, 0);
       return;
     }
+    if (s.eat !== undefined) {
+      if (s.eat !== facing) return turnFirst(s);
+      step = { clip: 'eat', rate: C('eat').fps };
+      show('eat');
+      return;
+    }
     if (s.pounce) {
-      if (!on || !pointer) { step = null; return; }
-      const dir = Math.sign(pointer.x - pos.x);
-      if (dir && dir !== facing && Math.abs(pointer.x - pos.x) > 0.15 * L()) return turnFirst(s);
+      const p = lure();
+      if (!on || !p) { step = null; return; }
+      const dir = Math.sign(p.x - pos.x);
+      if (dir && dir !== facing && Math.abs(p.x - pos.x) > 0.15 * L()) return turnFirst(s);
       const [x0, x1] = range(on);
-      s.jump = { key: on.key, foot: !!on.foot, lx: clamp(pointer.x, x0, x1) };
-      s.top = clamp(pointer.y, on.y - 2.3 * L(), on.y - 0.35 * L());
-      s.quick = true;
+      s.jump = { key: on.key, foot: !!on.foot, lx: clamp(p.x, x0, x1) };
+      s.top = clamp(p.y, on.y - 2.3 * L(), on.y - 0.35 * L());
+      s.quick = true; s.prey = p.kind;
     }
     if (s.jump) {
       const b = find(s.jump);
@@ -441,14 +654,19 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       if (dir && dir !== facing && Math.abs(s.jump.lx - pos.x) > 8) return turnFirst(s);
       const j = C('jump'), a0 = j.air?.[0] ?? Math.floor(j.n * 0.4);
       s.phase = 0;
-      if (laser || zooming()) s.quick = true;          // in a hurry: no long look before he leaps
-      // a pounce skips the slow settle into the crouch: straight to the wiggle
+      if (hurry()) s.quick = true;          // in a hurry: no long look before he leaps
       show('jump', s.quick ? Math.floor(a0 * 0.5) : 0);
+      return;
+    }
+    if (s.climb) {
+      if (!has('climb')) { step = null; return; }
+      const j = C('jump'), a0 = j.air?.[0] ?? 40;
+      s.phase = 0; show('jump', Math.floor(a0 * 0.5));
       return;
     }
     if (s.clip) {
       if (!show(s.clip, 0)) { step = null; return; }
-      s.rate = C(s.clip).fps * (s.turn || s.clip === 'turn' ? fast() : 1);
+      s.rate = s.rate || C(s.clip).fps * (s.turn || s.clip === 'turn' ? fast() : 1);
     }
   }
 
@@ -474,7 +692,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
   function land(s) {
     const thrown = air.thrown;
     air = null; on = s; s.rl = s.el ? s.el.getBoundingClientRect().left : 0;
-    pos.y = s.y; pos.x = clamp(pos.x, s.x0 + 4, s.x1 - 4);
+    pos.y = s.y; pos.x = clamp(pos.x, Math.max(s.x0 + 4, 0.45 * L()), Math.min(s.x1 - 4, window.innerWidth - 0.45 * L()));
     const c = C('jump'), last = c.air?.length ? c.air[c.air.length - 1] + 1 : c.n - 8;
     show('jump', last);
     step = { landing: true };
@@ -492,6 +710,8 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       pos.x = s.x0 + (s.x1 - s.x0) * (s.dock ? 0.8 : 0.7); pos.y = s.y; facing = -1;
       posture = 'sit'; show('sitidle', 0); step = { clip: 'sitidle', dur: rand(3, 5), rate: C('sitidle').fps };
     }
+    stepYarn(dt); stepFly(dt);
+    if (!fly && now() > flyNext && !held && !drag && !air && !laser && !zooming() && !playing() && posture !== 'sleep') spawnFly();
     const c = C(anim.clip);
     tiltTo = 0;
 
@@ -513,11 +733,12 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
           const co = Math.cos(drag.th), si = Math.sin(drag.th);
           const rx = drag.r.x * co - drag.r.y * si, ry = drag.r.x * si + drag.r.y * co;
           const tau = rx * (G - ay) + ry * ax;
-          drag.w = clamp(drag.w + (tau / (rx * rx + ry * ry + kg) - 2.8 * drag.w) * h, -11, 11);
+          drag.w = clamp(drag.w + (tau / (rx * rx + ry * ry + kg) - drag.damp * drag.w) * h, -11, 11);
           drag.th += drag.w * h;
+          if (drag.limit) drag.th = clamp(drag.th, -drag.limit, drag.limit);
         }
       }
-      if (c) { anim.f += c.fps * dt; if (anim.f >= c.n) anim.f -= c.n; }
+      if (c) { anim.f += c.fps * dt; if (anim.f >= c.n) anim.f -= c.n; anim.wrap = true; }
       return;
     }
 
@@ -527,9 +748,10 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       pos.x += air.vx * dt; pos.y += air.vy * dt;
       // the righting reflex: he twists round to land feet first
       air.w += (-180 * air.rot - 2 * Math.sqrt(180) * air.w) * dt; air.rot += air.w * dt;
-      if (pos.x < 24) { pos.x = 24; air.vx = Math.abs(air.vx) * 0.4; }
-      if (pos.x > window.innerWidth - 24) { pos.x = window.innerWidth - 24; air.vx = -Math.abs(air.vx) * 0.4; }
-      const roof = 30 + 0.55 * L();
+      const m = 0.45 * L();
+      if (pos.x < m) { pos.x = m; air.vx = Math.abs(air.vx) * 0.4; }
+      if (pos.x > window.innerWidth - m) { pos.x = window.innerWidth - m; air.vx = -Math.abs(air.vx) * 0.4; }
+      const roof = 40 + 0.75 * L();
       if (pos.y < roof && air.vy < 0) { pos.y = roof; air.vy = Math.abs(air.vy) * 0.25; }
       if (Math.abs(air.vx) > 60 && Math.sign(air.vx) !== facing && Math.abs(air.rot) < 0.6) { facing = Math.sign(air.vx); anim.mirror = facing < 0; }
       if (air.vy > 0) {
@@ -560,10 +782,11 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     // walking / running
     if (step.walk !== undefined && step.gait) {
       const g = C(step.gait), [l0, l1] = g.loop, b = BOOST[step.gait];
-      // the laser moved: steer for it (or stop and turn when it went behind him)
-      if (step.chase && laser && pointer && on) {
+      // the target moved: steer for it (or stop and turn when it went behind him)
+      const p = step.chase && on && lure();
+      if (p) {
         const [x0, x1] = range(on);
-        const ahead = (clamp(pointer.x, x0, x1) - pos.x) * step.dir;
+        const ahead = (clamp(p.x, x0, x1) - pos.x) * step.dir;
         step.left = ahead > 0 ? Math.max(ahead, Math.min(step.left, 0.2 * L())) : Math.min(step.left, 0.5);
         if (ahead > 0 && step.gait === 'run') step.scale = 1;
       }
@@ -593,11 +816,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
         const b = find(step.jump);
         if (!b || b.hidden) { step = null; queue = []; return; }
         const lx = clamp(step.jump.lx, b.x0 + 4, b.x1 - 4);
-        let top = step.top ?? Math.min(pos.y, b.y) - (0.3 * L() + 0.12 * Math.abs(lx - pos.x));
-        top = Math.min(Math.max(top, 34 + 0.75 * L()), Math.min(pos.y, b.y) - 4);   // never out the top of the screen
-        const G = G_LEN * L();
-        const tUp = Math.sqrt((2 * Math.max(1, pos.y - top)) / G), tDown = Math.sqrt((2 * Math.max(1, b.y - top)) / G);
-        step.arc = { x0: pos.x, x1: lx, y0: pos.y, top, G, tUp, T: tUp + tDown, t: 0 };
+        step.arc = arcTo(b, lx, step.top ?? Math.min(pos.y, b.y) - (0.3 * L() + 0.12 * Math.abs(lx - pos.x)));
         on = null; step.phase = 1; anim.f = a0;
         return;
       }
@@ -609,16 +828,60 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
         anim.f = a0 + (a1 - a0) * u;
         // nose up as he rises, down as he comes in
         const vx = Math.max(Math.abs(r.x1 - r.x0) / r.T, 0.6 * L()), vy = r.G * tt;
-        tiltTo = clamp(facing * Math.atan2(vy, vx) * 0.45, -0.45, 0.45);
+        tiltTo = clamp(facing * Math.atan2(vy, vx) * 0.4, -0.3, 0.3);
+        // the butterfly sees him coming
+        if (fly && step.prey === 'fly' && Math.hypot(fly.x - pos.x, fly.y - (pos.y - 0.4 * L())) < 0.9 * L() && fly.dodge <= 0) {
+          fly.dodge = 0.6; fly.tx = fly.x + rand(-1, 1) * 3 * L(); fly.ty = fly.y - rand(1.5, 3) * L();
+        }
         if (u >= 1) {
           const b = find(step.jump);
           if (!b || b.hidden) return fall(0, 200);
           on = b; b.rl = b.el ? b.el.getBoundingClientRect().left : 0; pos.y = b.y; step.phase = 2; anim.f = a1 + 1;
+          if (step.prey === 'yarn' && yarn && Math.abs(yarn.x - pos.x) < 0.7 * L()) kickYarn();
         }
         return;
       }
       anim.f += j.fps * (step.quick ? 3.2 : 2.2) * dt;
       if (anim.f >= j.n - 1) { anim.f = j.n - 1; step = null; }
+      return;
+    }
+
+    // climbing the wallpaper: a quick spring at the wall, up hand over hand, then a leap off
+    if (step.climb) {
+      const j = C('jump'), a0 = j.air?.[0] ?? 40, cl = C('climb');
+      if (step.phase === 0) {
+        anim.f += j.fps * 3.4 * dt;
+        if (anim.f < a0) return;
+        on = null; step.phase = 1; step.t = 0; step.y0 = pos.y; anim.f = a0;
+        return;
+      }
+      if (step.phase === 1) {                // the spring up onto the wall
+        step.t += dt;
+        const u = Math.min(1, step.t / 0.22);
+        pos.y = step.y0 - 0.9 * L() * (1 - (1 - u) * (1 - u));
+        anim.f = a0 + 4 * u;
+        if (u >= 1) { step.phase = 2; show('climb', 0); anim.wrap = true; pos.y -= 0.35 * L(); }
+        return;
+      }
+      if (step.phase === 2) {                // up the wall
+        pos.y -= 1.9 * L() * fast() * dt;
+        anim.f += cl.fps * 1.6 * fast() * dt; if (anim.f >= cl.n) anim.f -= cl.n;
+        if (pos.y > step.top) return;
+        // at the top: the nearest ledge within a leap, else push off and drop
+        const feet = pos.y + 0.35 * L();
+        const b = surfaces.filter((s) => usable(s) && s.y >= feet - 0.6 * L() && s.y <= feet + 4 * L())
+          .map((s) => ({ s, lx: clamp(pos.x, ...range(s)) }))
+          .filter((q) => Math.abs(q.lx - pos.x) < 5 * L())
+          .sort((a, b2) => Math.hypot(a.lx - pos.x, a.s.y - feet) - Math.hypot(b2.lx - pos.x, b2.s.y - feet))[0];
+        pos.y = feet;
+        const dir = b ? Math.sign(b.lx - pos.x) : (pos.x < window.innerWidth / 2 ? 1 : -1);
+        if (dir) facing = dir;
+        if (!b) { show('jump', a0 + 4); return fall(facing * rand(150, 260), -120); }
+        step = { jump: { key: b.s.key, foot: !!b.s.foot, lx: b.lx }, phase: 1, quick: true };
+        show('jump', a0); anim.mirror = facing < 0;
+        step.arc = arcTo(b.s, b.lx, Math.min(pos.y, b.s.y) - 0.5 * L());
+        return;
+      }
       return;
     }
 
@@ -639,12 +902,14 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       if (anim.f >= l1) anim.f = l0 + ((anim.f - l0) % (l1 - l0));
       if (step.dur <= 0 && anim.f < l0 + 1) step = null;   // end on the loop's start: the rest pose
       // (don't wait out a long loop for its start: chasing, he can't; idle, not for long)
-      if (step && step.dur < (laser || zooming() ? 0 : -1.5)) step = null;
+      if (step && step.dur < (hurry() ? 0 : -1.5)) step = null;
       return;
     }
+    if (step.kick && anim.f > c.n * 0.4) { step.kick = false; if (yarn && Math.abs(yarn.x - pos.x) < 1.1 * L()) kickYarn(); }
     if (anim.f >= c.n - 1) {
       anim.f = c.n - 1;
       if (step.turn || anim.clip === 'turn') { pos.x += c.dx * D * facing; facing = -facing; anim.mirror = facing < 0; show('idle', 0); }
+      if (step.marks) addMarks(pos.x + facing * 0.45 * L(), pos.y - 0.78 * L());
       if (AFTER[anim.clip]) posture = AFTER[anim.clip];
       step = null;
     }
@@ -659,12 +924,14 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     canvas.style.transformOrigin = `${OX}px ${oy.toFixed(1)}px`;
     canvas.style.transform = `translate3d(${(pos.x - OX).toFixed(1)}px, ${(pos.y - OY).toFixed(1)}px, 0)${rot ? ` rotate(${rot.toFixed(4)}rad)` : ''}`;
     const len = L();
+    const climbing = anim.clip === 'climb';
     const tall = posture === 'sleep' ? 0.3 : 0.64;
     const wide = posture === 'sit' ? 0.4 : posture === 'sleep' ? 0.46 : 0.8;
-    let hx = pos.x - (wide * len) / 2, top = pos.y - tall * len;
-    if (drag?.moved) { hx = pos.x - 0.25 * len; top = pos.y - 0.15 * len; }
+    let hx = pos.x - (wide * len) / 2, top = pos.y - tall * len, hw = wide, hh = tall;
+    if (drag?.moved) { hx = pos.x - 0.25 * len; top = pos.y - 0.15 * len; hw = 0.5; hh = 0.8; }
+    else if (climbing) { hx = pos.x - 0.2 * len; top = pos.y - 0.6 * len; hw = 0.4; hh = 1; }
     if (hitbox) {
-      hitbox.style.width = `${(drag?.moved ? 0.5 : wide) * len | 0}px`; hitbox.style.height = `${(drag?.moved ? 0.8 : tall) * len | 0}px`;
+      hitbox.style.width = `${hw * len | 0}px`; hitbox.style.height = `${hh * len | 0}px`;
       hitbox.style.transform = `translate3d(${hx.toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
     }
     if (follower) follower.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${(top - 0.05 * len).toFixed(1)}px, 0)`;
@@ -672,13 +939,13 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
   }
 
   // ---- loop ---------------------------------------------------------------------
-  let raf = 0, last = performance.now();
-  const frame = (now) => {
+  let raf = 0, last = now();
+  const frame = (t) => {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min((now - last) / 1000, 0.05); last = now;
+    const dt = Math.min((t - last) / 1000, 0.05); last = t;
     if (!ready || document.hidden) return;
     update(dt);
-    glow += ((zooming() ? 1 : 0) - glow) * Math.min(1, dt * (zooming() ? 4 : 1.5));
+    glow += ((zooming() ? 1 : 0) - glow) * Math.min(1, dt * (zooming() ? 2.2 : 1.2));
     place();
     draw();
   };
@@ -708,24 +975,32 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
   function pickUp() {
     drag.moved = true; drag.px = drag.x; drag.py = drag.y;
     air = null; on = null; step = null; queue = []; posture = 'stand'; tilt = 0;
-    const h = has('held') && loaded('held') ? C('held') : null;
+    // by the scruff (his front third): he dangles from it. Anywhere else: carried under the belly.
+    const scruff = drag.lx > 0.14;
+    const h = scruff ? (loaded('held') && C('held')) : (loaded('carry') && C('carry'));
     if (!h) {
       const c = C('jump'); drag.r = null;
       show('jump', c?.air?.length ? c.air[Math.floor(c.air.length * 0.45)] : 0);
       return;
     }
-    // where on him you took hold: 0 at his rump, 1 at his head. The hanging drawing's spine
-    // runs from its rump (pts.butt) up to the scruff (its anchor); he hangs from that point.
-    const u = clamp((drag.lx + 0.36) / 0.72, 0, 1);
-    const w = clamp((u - 0.05) / 0.7, 0, 1);
-    const [bx, by] = h.pts.butt, [cx, cy] = h.pts.com;
-    const px = bx * (1 - w) * k, py = by * (1 - w) * k;
-    anim.pivot = { x: px, y: py };
-    drag.r = { x: (cx * k - px) * facing, y: cy * k - py };   // his weight, from the hand
-    // he starts as he was, lying along the ground (head toward where he faced), then swings
-    drag.th = facing * Math.PI / 2; drag.w = 0;
-    show('held', 0); anim.wrap = true;
+    if (scruff) {
+      const [cx, cy] = h.pts.com;
+      anim.pivot = { x: 0, y: 0 };
+      drag.r = { x: cx * k * facing, y: cy * k };
+      // he starts as he was, along the ground (head toward where he faced), then swings down
+      drag.th = facing * Math.PI / 2; drag.w = 0; drag.damp = 2.8; drag.limit = 0;
+      show('held', 0);
+    } else {
+      // the hand under his middle: he sways a little about it, legs hanging
+      const [cx, cy] = h.pts.com, up = 0.06 * L();
+      anim.pivot = { x: cx * k, y: cy * k - up };
+      drag.r = { x: 0, y: up };
+      drag.th = 0; drag.w = 0; drag.damp = 3.6; drag.limit = 0.5;
+      show('carry', 0);
+    }
+    anim.wrap = true;
     if (Math.random() < 0.7) say(pick(['mrrow?', '?!', 'mew.', 'hey…', 'where to?']));
+    meow(0.4);
   }
   const onUp = () => {
     if (!drag) return;
@@ -736,7 +1011,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     // let go: his middle carries on from where it was, turned as it hung
     const co = Math.cos(d.th), si = Math.sin(d.th);
     const cxw = d.x + d.r.x * co - d.r.y * si, cyw = d.y + d.r.x * si + d.r.y * co;
-    const rot = wrapA(d.th - facing * Math.PI / 2);
+    const rot = wrapA(anim.clip === 'held' ? d.th - facing * Math.PI / 2 : d.th);
     fall(vx, vy, true, rot);
     air.w = d.w * 0.5;
     pos.x = cxw; pos.y = cyw + 0.3 * L();
@@ -747,8 +1022,8 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
   window.addEventListener('resize', size);
 
   const api = {
-    setHitbox(el) { hitbox = el; },
-    setFollower(el) { follower = el; },
+    setHitbox(e) { hitbox = e; },
+    setFollower(e) { follower = e; },
     hold(v) { held = v; },
     grab(e) {
       if (!ready || reduced) return;
@@ -758,26 +1033,41 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     stroke() {
       if (!ready) return;
       say(pick(['purrr.', 'mrrp.', '♥']));
+      meow(0.3);
       if (reduced || air || posture === 'sleep') return;
       act([{ clip: 'sitidle', dur: 1.5 }, { clip: 'groom' }, { clip: 'sitidle', dur: 3 }], 'sit');
     },
-    play() { if (ready && !reduced && !air) act([{ clip: 'play' }, { clip: 'idle', dur: 1.5 }]); },
+    // play: a ball of yarn to chase, pounce on and bat about for a while
+    play() {
+      if (!ready || reduced || air || !on) return;
+      ['run', 'jump', 'play', 'turn'].forEach(ensure);
+      playUntil = now() + 16000;
+      spawnYarn();
+      act([{ clip: 'idle', dur: 0.3 }]);
+    },
     nap() {
       if (!ready || air) return;
-      zoomUntil = 0; zoomOn = false;
-      if (canSleep()) act([{ clip: 'sleep', dur: 30 }], 'sleep');
-      else act([{ clip: 'sitidle', dur: 20 }], 'sit');
+      zoomUntil = 0; zoomOn = false; playUntil = 0;
+      if (canSleep()) { queue = sleepPlan(); step = null; } else act([{ clip: 'sitidle', dur: 20 }], 'sit');
     },
     zoomies() {
       if (!ready || reduced || air) return;
-      zoomUntil = performance.now() + 18000; zoomOn = true;
-      ['run', 'turn', 'jump'].forEach(ensure); act([]);
+      zoomUntil = now() + ZOOM_MS; zoomOn = true; playUntil = 0;
+      loadSpine();
+      ['run', 'turn', 'jump', 'climb'].forEach(ensure); act([]);
     },
     laser(v) {
       if (!ready || reduced) return;
       const was = laser; laser = v; dot.style.display = v ? 'block' : 'none';
       if (v) { ['run', 'turn', 'jump', 'walk'].forEach(ensure); act([]); }
       else if (was && !air) act([{ clip: 'sitidle', dur: 3 }], 'sit');
+    },
+    sound(v) {
+      if (v === undefined) return sound;
+      sound = !!v;
+      try { localStorage.setItem(SOUND_KEY, sound ? '1' : '0'); } catch { /* ignore */ }
+      if (sound) { meows = Math.min(meows, 2); lastMeow = 0; meow(1); }
+      return sound;
     },
     destroy() {
       destroyed = true;
@@ -787,12 +1077,12 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       window.removeEventListener('pointercancel', onUp);
       window.removeEventListener('resize', size);
       Object.values(bitmaps).forEach((b) => b.close?.());
-      canvas.remove(); dot.remove();
+      canvas.remove(); dot.remove(); marks.remove(); props.remove();
     },
   };
   if (import.meta.env?.DEV) {
-    window.__cat2d = { api, state: () => ({ pos: { ...pos }, facing, posture, on: on?.key === 'floorL' || on?.key === 'floorR' ? on.key : on?.dock ? 'dock' : on?.el?.className?.slice?.(0, 30) || on?.key, clip: anim.clip, f: anim.f, step: step && Object.keys(step).join('+'), air: !!air, ready, L: M && L(), loaded: Object.keys(bitmaps), drag: drag && { th: drag.th, moved: drag.moved }, plan: lastPlan, pointer }),
-      force: (steps, want) => act(steps, want) };
+    window.__cat2d = { api, state: () => ({ pos: { ...pos }, facing, posture, on: on?.key === 'floorL' || on?.key === 'floorR' ? on.key : on?.dock ? 'dock' : on?.bed ? 'bed' : on?.el?.className?.slice?.(0, 30) || on?.key, clip: anim.clip, f: anim.f, step: step && Object.keys(step).join('+'), air: !!air, ready, L: M && L(), loaded: Object.keys(bitmaps), drag: drag && { th: drag.th, moved: drag.moved }, plan: lastPlan, pointer, fly: fly && { x: fly.x, y: fly.y }, yarn: yarn && { x: yarn.x } }),
+      force: (steps, want) => act(steps, want), spawnFly: () => { flyNext = 0; } };
   }
   return api;
 }

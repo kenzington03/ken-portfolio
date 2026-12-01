@@ -51,7 +51,12 @@ export function readSurfaces(wins, minWidth = 40) {
     if (r.width < minWidth || (!thin && r.height < 8) || r.bottom < 0 || r.top > window.innerHeight) return;
     let x0 = r.left;
     let x1 = r.right;
-    const y = r.top;
+    // data-cat-y: where he stands, as a fraction of the height (a bed's cushion, not its rim);
+    // data-cat-inset: how much of each end is not standable (a bed's sides)
+    const fy = el?.dataset?.catY !== undefined ? Number(el.dataset.catY) : undefined;
+    const y = fy !== undefined ? r.top + r.height * fy : r.top;
+    const ins = el?.dataset?.catInset ? Number(el.dataset.catInset) * r.width : 0;
+    x0 += ins; x1 -= ins;
     if (host) {
       if (y < host.r.top - 1 || y > host.r.bottom - 8) return;
       x0 = Math.max(x0, host.r.left);
@@ -75,7 +80,7 @@ export function readSurfaces(wins, minWidth = 40) {
     if (x1 - x0 < minWidth || y < 34) return;
     const layer = host ? host.z : -1;
     const hidden = coveredAt(wins, layer, (x0 + x1) / 2, y);
-    out.push({ key: el, el, x0, x1, y, layer, hidden, bed: el.dataset.catSurface === 'bed' });
+    out.push({ key: el, el, x0, x1, y, layer, hidden, bed: el.dataset.catSurface === 'bed', fy });
   };
   document.querySelectorAll('[data-cat-surface], [data-window-titlebar]').forEach((el) => {
     const inWindow = el.closest('[role="dialog"]');

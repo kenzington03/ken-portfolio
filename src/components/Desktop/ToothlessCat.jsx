@@ -26,6 +26,14 @@ export default function ToothlessCat() {
   const [hint, setHint] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const holdRef = useRef(false);
+  // his voice: off unless the visitor turns it on (kept between visits)
+  const [sound, setSound] = useState(() => {
+    try {
+      return localStorage.getItem('toothless-sound') === '1';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     if (!petVisible || !layerRef.current) return undefined;
@@ -216,6 +224,14 @@ export default function ToothlessCat() {
             Nap time
           </button>
           <i className={styles.sep} />
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            aria-checked={sound}
+            onClick={pick(() => setSound(engine.current?.sound(!sound) ?? !sound))}
+          >
+            {sound ? 'Mute his meows' : 'Let him meow'}
+          </button>
           <button type="button" role="menuitem" onClick={pick(togglePet)}>
             Hide Toothless
           </button>
