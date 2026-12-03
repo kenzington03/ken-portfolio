@@ -1579,6 +1579,8 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
   // screen until it lights up; the bar and links step aside as the phone grows.
   const phoneP = useMotionValue(0);
   const chromeOut = useTransform(phoneP, (v) => 1 - within(v, [0.04, 0.2]));
+  // Faded out is gone: no invisible buttons over the phone.
+  const chromeHit = useTransform(chromeOut, (v) => (v < 0.05 ? 'hidden' : 'visible'));
   const cueOpacity = useTransform(sayT, (k) => within(k, [0.75, 1]));
   const use3DRef = useRef(use3D);
   use3DRef.current = use3D;
@@ -2330,9 +2332,18 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
   });
   // "See the work": to the closed Mac and what it is (so nobody lands on a
   // desktop without knowing why); with no Mac to show, straight in.
+  // Already at the Mac (or asked twice): open it, the lid glides up as if
+  // scrolled.
+  const atMacRef = useRef(false);
+  const openMac = useCallback(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+  }, []);
   const seeWork = useCallback(() => {
-    if (!goToIdRef.current?.('mac', undefined, { cut: true })) onSkip?.();
-  }, [onSkip]);
+    if (atMacRef.current && revealedRef.current) return openMac();
+    if (!goToIdRef.current?.('mac', undefined, { cut: true })) return onSkip?.();
+    atMacRef.current = true;
+    return undefined;
+  }, [onSkip, openMac]);
 
   // The hero's Scroll button: on to About, like a scroll.
   const scrollToAbout = useCallback(() => {
@@ -2376,6 +2387,7 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
   // lid passes).
   const introOuterRef = useRef(null);
   const [revealed, setRevealed] = useState(false);
+  const revealedRef = useRef(false);
   // The line comes in once the closed Mac is in view (with no 3D Mac, with
   // the logo).
   useMotionValueEvent(nowT, 'change', (t) => {
@@ -2389,6 +2401,8 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
     if (el) el.style.setProperty('--lift', smooth01(within(p, [0.1, 0.32])).toFixed(3));
     if (el) el.style.opacity = (1 - smooth01(within(p, [MAC_BEATS.lid[0] + 0.01, MAC_BEATS.lid[0] + 0.12]))).toFixed(3);
     const r = p > LOCK[1];
+    revealedRef.current = r;
+    if (p < 0.02) atMacRef.current = false;
     setRevealed((cur) => (cur === r ? cur : r));
     sayT.set(smooth01(within(p, SAY_ON_MAC)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2405,7 +2419,14 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
       </div>
       {!flat && (
         // (Only once there is a Mac to open; low, under the laptop.)
-        <motion.p className={styles.openCue} style={{ opacity: revealed ? cueOpacity : 0, transition: 'opacity 400ms ease' }}>
+        <motion.p
+          className={styles.openCue}
+          style={{ opacity: revealed ? cueOpacity : 0, transition: 'opacity 400ms ease', pointerEvents: revealed ? 'auto' : 'none', cursor: 'pointer' }}
+          role="button"
+          tabIndex={revealed ? 0 : -1}
+          onClick={openMac}
+          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openMac())}
+        >
           {/* A ripple of light runs along the words, letter by letter. */}
           <span className={styles.cueText}>
             <span className={styles.srOnly}>Scroll to open</span>
@@ -2515,7 +2536,7 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
         ))}
       </ul>
 
-      <motion.header className={styles.bar} style={phone ? { opacity: chromeOut } : undefined}>
+      <motion.header className={styles.bar} style={phone ? { opacity: chromeOut, visibility: chromeHit } : undefined}>
         <nav className={styles.barLinks} aria-label="Quick links">
           {/* Straight to the work, for anyone who wants proof first. */}
           <button type="button" className={styles.barLink} onClick={seeWork}>
@@ -2626,7 +2647,7 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
         </button>
       )}
 
-      <motion.div style={phone ? { opacity: chromeOut } : undefined}>
+      <motion.div style={phone ? { opacity: chromeOut, visibility: chromeHit } : undefined}>
         <SectionNav bounds={navBounds} goTo={(id) => goToIdRef.current?.(id)} dark={dark} />
       </motion.div>
 
@@ -2675,6 +2696,12 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
       <div ref={cutRef} className={styles.cut} aria-hidden />
 
       {!loaded && <Loader reduced={reduced} onDone={onLoaded} withModel={use3D} />}
+      {/* No one has to wait for the loader: the work is one tap away. */}
+      {!loaded && onSkip && (
+        <button type="button" className={styles.loaderSkip} onClick={onSkip}>
+          Skip to the work
+        </button>
+      )}
       <BriefSheet open={contactOpen} onClose={() => setContactOpen(false)} onSeeWork={seeWork} style={paletteStyle(palette)} />
     </section>
   );

@@ -429,3 +429,14 @@
     transition: none;
   }
 }
+
+.hire {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--b-muted);
+}
+.hire a {
+  color: var(--b-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

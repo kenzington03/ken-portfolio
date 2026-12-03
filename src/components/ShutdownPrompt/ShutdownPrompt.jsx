@@ -6,6 +6,7 @@ const SWIPES_TO_SHUT_DOWN = 2;
 /** A trackpad flick fires dozens of wheel events; a pause this long ends one swipe. */
 const GESTURE_GAP_MS = 220;
 const IDLE_RESET_MS = 2600;
+const NOTCHES_PER_SWIPE = 5;
 
 const RING_R = 30;
 const RING_C = 2 * Math.PI * RING_R;
@@ -45,6 +46,7 @@ export default function ShutdownPrompt({ onShutDown, disabled = false }) {
   const countedAtRef = useRef(0);
   const countRef = useRef(0);
   const idleRef = useRef(0);
+  const notchRef = useRef(0);
 
   useEffect(() => {
     if (disabled) return undefined;
@@ -62,6 +64,26 @@ export default function ShutdownPrompt({ onShutDown, disabled = false }) {
 
       const now = e.timeStamp || performance.now();
       const mag = Math.abs(e.deltaY);
+      // A mouse wheel sends one big event per click, each far apart: every
+      // click would count as a swipe, and two clicks shut the Mac down. For a
+      // wheel, a "swipe" is NOTCHES_PER_SWIPE clicks in a row.
+      const notch = e.deltaMode === 1 || (mag >= 50 && Number.isInteger(e.deltaY) && now - lastEventRef.current > 40);
+      if (notch) {
+        notchRef.current = now - lastEventRef.current > 900 ? 1 : notchRef.current + 1;
+        lastEventRef.current = now;
+        magRef.current = mag;
+        window.clearTimeout(idleRef.current);
+        idleRef.current = window.setTimeout(() => set(0), IDLE_RESET_MS);
+        if (notchRef.current % NOTCHES_PER_SWIPE !== 0) return;
+        countedAtRef.current = now;
+        const n = countRef.current + 1;
+        set(n);
+        if (n >= SWIPES_TO_SHUT_DOWN) {
+          window.clearTimeout(idleRef.current);
+          onShutDown?.();
+        }
+        return;
+      }
       const surge = mag >= 12 && mag > magRef.current * 1.5 + 4 && now - countedAtRef.current > 350;
       const newSwipe = now - lastEventRef.current > GESTURE_GAP_MS || surge;
       lastEventRef.current = now;

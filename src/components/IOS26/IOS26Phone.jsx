@@ -392,6 +392,12 @@ export default function IOS26Phone({
   };
 
   const fromNotification = (n) => {
+    // The work, from the lock screen: straight to it (one history step), not
+    // via the home screen and an app that would open as the phone goes.
+    if (onOpenWork && (n.folder === 'work' || screen !== 'home')) {
+      onOpenWork();
+      return;
+    }
     if (screen !== 'home') onScreenChange?.('home');
     setTimeout(() => open(n, null), 250);
   };

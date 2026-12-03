@@ -69,6 +69,8 @@ export function useAchievements() {
   );
 
   useEffect(() => {
+    // Not over a project someone was sent a link to.
+    if (/^\/work\//.test(window.location.pathname)) return;
     unlock('first_boot');
   }, [unlock]);
 

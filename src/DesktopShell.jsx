@@ -14,6 +14,7 @@ import JourneyBridge from './components/JourneyBridge/JourneyBridge.jsx';
 import OnboardingTour from './components/OnboardingTour/OnboardingTour.jsx';
 import ShutdownPrompt from './components/ShutdownPrompt/ShutdownPrompt.jsx';
 import BriefSheet from './components/Brief/BriefSheet.jsx';
+import DeskHistory from './components/DeskHistory/DeskHistory.jsx';
 import { paletteStyle, readPalette } from './components/Journey/C/palette.js';
 import styles from './App.module.css';
 
@@ -57,6 +58,7 @@ export default function DesktopShell({ unlocked = true, onShutDown }) {
         onSpotlightToggle={toggleSpotlight}
       />
       <JourneyBridge />
+      <DeskHistory active={unlocked && !!onShutDown} />
       <MenuBar
         onOpenAchievements={() => setAchievementsOpen(true)}
         onShutDown={onShutDown}

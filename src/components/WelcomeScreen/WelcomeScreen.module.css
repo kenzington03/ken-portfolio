@@ -141,3 +141,21 @@
     scale: 1;
   }
 }
+
+.skipHint {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 5;
+  margin: 0;
+  transform: translateX(-50%);
+  font: 500 13px/1 -apple-system, system-ui, sans-serif;
+  color: rgba(40, 40, 46, 0.55);
+  pointer-events: none;
+  animation: skipHintIn 500ms 1.4s both;
+}
+@keyframes skipHintIn {
+  from {
+    opacity: 0;
+  }
+}

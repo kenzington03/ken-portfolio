@@ -94,6 +94,7 @@ export default function WelcomeScreen({ onDone }) {
   return (
     <div className={`${styles.welcome} ${styles[phase]}`} onClick={finish} role="status" aria-label={WELCOME_TITLE}>
       <canvas ref={canvasRef} className={`${styles.stage} ${styles.backdrop}`} style={stage} />
+      <p className={styles.skipHint} aria-hidden>Click to skip</p>
       <div className={styles.white} />
       <canvas ref={helloRef} className={`${styles.stage} ${styles.hello}`} style={words} aria-hidden />
       <div className={styles.stage} style={words} aria-hidden>

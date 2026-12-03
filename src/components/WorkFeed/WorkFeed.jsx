@@ -205,16 +205,26 @@ function End({ onMore, onStory }) {
   );
 }
 
+let lastCard = 0; // survives the feed unmounting (a visit to the iPhone)
+
 export default function WorkFeed({ from, onMore, onStory }) {
   const cards = useMemo(buildCards, []);
   const scroller = useRef(null);
   const [active, setActive] = useState(0);
+  const [menu, setMenu] = useState(false);
   const total = cards.length;
+  // Back to the feed (from the iPhone, say): where they were, not card one.
+  useEffect(() => {
+    const s = scroller.current;
+    if (s && !from && lastCard > 0) s.scrollTop = lastCard * s.clientHeight;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const onScroll = useCallback(() => {
     const s = scroller.current;
     if (!s) return;
     const i = Math.round(s.scrollTop / s.clientHeight);
+    lastCard = i;
     setActive((cur) => (cur === i ? cur : i));
   }, []);
   useEffect(() => {
@@ -250,11 +260,22 @@ export default function WorkFeed({ from, onMore, onStory }) {
           <b>Kenneth Nathanael</b>
           <span>Designer · brands, campaigns, events</span>
         </span>
-        <a className={styles.hi} href={WA} target="_blank" rel="noreferrer">
+        {/* Every way to reach Ken, from any card (not only the last). */}
+        <button type="button" className={styles.hi} aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
           <i aria-hidden />
           Say hi
-        </a>
+        </button>
       </header>
+      {menu && (
+        <>
+          <button type="button" className={styles.menuScrim} aria-label="Close" onClick={() => setMenu(false)} />
+          <nav className={styles.menu} aria-label="Contact">
+            <a href={WA} target="_blank" rel="noreferrer" onClick={() => setMenu(false)}>WhatsApp</a>
+            <a href={MAIL} onClick={() => setMenu(false)}>Email</a>
+            <a href="/Kenneth-Nathanael-Resume.pdf" target="_blank" rel="noreferrer" onClick={() => setMenu(false)}>Resume</a>
+          </nav>
+        </>
+      )}
       <div className={styles.progress} aria-hidden>
         <i style={{ transform: `scaleY(${Math.min(1, (active + 1) / (total + 1))})` }} />
       </div>

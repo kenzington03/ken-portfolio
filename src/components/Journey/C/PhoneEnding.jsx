@@ -69,6 +69,10 @@ export default function PhoneEnding({ onReach, innerRef, progressOut }) {
 
   useAnimationFrame((time) => {
     const phone = three.current;
+    if (phone?.failed) {
+      setFlat(true);
+      return;
+    }
     const v = q.get();
     if (!phone?.ready || v <= 0.001 || v > SWAP[1] + 0.01) return;
     const rise = outCubic(within(v, RISE));
@@ -107,7 +111,17 @@ export default function PhoneEnding({ onReach, innerRef, progressOut }) {
   const vars = { '--w': `${g.w}px`, '--h': `${g.h}px`, '--left': `${g.left}px`, '--top': `${g.top}px`, '--k': g.k, '--room': ROOM };
 
   return (
-    <section ref={ref} className={styles.runway} style={vars} aria-label="Open the iPhone">
+    <section
+      ref={ref}
+      className={styles.runway}
+      style={vars}
+      aria-label="Open the iPhone"
+      // "Open the iPhone": a tap on it does, gliding on to where it lights up.
+      onClick={() => {
+        const el = ref.current;
+        if (el) window.scrollTo({ top: el.getBoundingClientRect().bottom + window.scrollY - window.innerHeight, behavior: 'smooth' });
+      }}
+    >
       <div className={styles.stage}>
         <motion.div className={styles.glow} style={{ opacity: glow }} aria-hidden />
         <motion.canvas ref={canvasRef} className={styles.canvas} style={{ opacity: canvasOp }} aria-hidden />

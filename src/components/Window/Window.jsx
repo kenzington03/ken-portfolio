@@ -103,6 +103,27 @@ export default function Window({ win }) {
     }
   }, [win.minimizing, win.appId, win.opening, win.closing, win.animationOrigin, win.position, win.size, win.maximized, syncOrigin]);
 
+  // A new window takes the keyboard (Tab goes through it, not the desk behind).
+  useLayoutEffect(() => {
+    const id = setTimeout(() => {
+      const el = windowRef.current;
+      if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
+    }, 60);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The browser got smaller: a window it left out of reach comes back.
+  useLayoutEffect(() => {
+    const fit = () => {
+      if (win.maximized) return;
+      const next = clampPosition(win.position, win.size.width);
+      if (next.x !== win.position.x || next.y !== win.position.y) updateWindowPosition(win.id, next);
+    };
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [win.id, win.maximized, win.position, win.size.width, updateWindowPosition]);
+
   const setWindowRef = useCallback(
     (node) => {
       windowRef.current = node;
@@ -133,12 +154,12 @@ export default function Window({ win }) {
       };
 
       const onUp = () => {
-        document.removeEventListener('mousemove', onMove);
-        document.removeEventListener('mouseup', onUp);
+        document.removeEventListener('pointermove', onMove);
+        document.removeEventListener('pointerup', onUp);
       };
 
-      document.addEventListener('mousemove', onMove);
-      document.addEventListener('mouseup', onUp);
+      document.addEventListener('pointermove', onMove);
+      document.addEventListener('pointerup', onUp);
     },
     [win, unified, focusWindow, updateWindowPosition]
   );
@@ -187,12 +208,12 @@ export default function Window({ win }) {
       };
 
       const onUp = () => {
-        document.removeEventListener('mousemove', onMove);
-        document.removeEventListener('mouseup', onUp);
+        document.removeEventListener('pointermove', onMove);
+        document.removeEventListener('pointerup', onUp);
       };
 
-      document.addEventListener('mousemove', onMove);
-      document.addEventListener('mouseup', onUp);
+      document.addEventListener('pointermove', onMove);
+      document.addEventListener('pointerup', onUp);
     },
     [win, minSize, focusWindow, updateWindowPosition, updateWindowSize]
   );
@@ -268,7 +289,8 @@ export default function Window({ win }) {
       className={`${styles.window} ${unified ? styles.unified : ''} ${win.maximized ? styles.windowMaximized : ''} ${isActive ? styles.focused : styles.unfocused} ${animClass}`}
       style={style}
       data-window-chrome={unified ? 'unified' : 'plain'}
-      onMouseDown={(e) => {
+      tabIndex={-1}
+      onPointerDown={(e) => {
         focusWindow(win.id);
         onTitleMouseDown(e);
       }}
@@ -370,7 +392,8 @@ export default function Window({ win }) {
           <div
             key={dir}
             className={`${styles.resizeHandle} ${styles[`resize${dir.toUpperCase()}`]}`}
-            onMouseDown={onResizeMouseDown(dir)}
+            onPointerDown={onResizeMouseDown(dir)}
+            style={{ touchAction: 'none' }}
             aria-hidden
           />
         ))}

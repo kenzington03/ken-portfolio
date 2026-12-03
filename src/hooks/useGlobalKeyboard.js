@@ -38,12 +38,7 @@ export function useGlobalKeyboard({
         return;
       }
 
-      if (e.code !== 'Space' && e.key !== ' ') return;
-      if (e.repeat) return;
-      if (GAME_APP_IDS.has(win.appId)) return;
-
-      e.preventDefault();
-      closeWindow(activeWindowId);
+      // (Space is page-down and presses buttons: it never closes a window.)
     };
 
     window.addEventListener('keydown', onKeyDown);

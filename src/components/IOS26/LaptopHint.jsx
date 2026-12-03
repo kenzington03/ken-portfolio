@@ -197,9 +197,8 @@ export default function LaptopHint({ phase, onSeeWork }) {
           transition={{ type: 'spring', stiffness: 360, damping: 32 }}
           style={{
             position: 'fixed',
-            ...(phase === 'phone' ? { bottom: 'calc(env(safe-area-inset-bottom, 0px) + 6px)' } : { top: 'calc(env(safe-area-inset-top, 0px) + 10px)' }),
-            left: '50%',
-            translate: '-50% 0',
+            // Never over the story's top bar (See the work, Work with me).
+            ...(phase === 'phone' ? { bottom: 'calc(env(safe-area-inset-bottom, 0px) + 6px)', left: '50%', translate: '-50% 0' } : { top: 'calc(env(safe-area-inset-top, 0px) + 70px)', right: 10 }),
             zIndex: 9000,
             display: 'flex',
             alignItems: 'center',
@@ -215,10 +214,10 @@ export default function LaptopHint({ phase, onSeeWork }) {
             whiteSpace: 'nowrap',
           }}
         >
-          <button type="button" onClick={send} style={{ border: 0, background: 'none', color: 'inherit', font: 'inherit', padding: '8px 4px 8px 12px', cursor: 'pointer' }}>
+          <button type="button" onClick={send} style={{ border: 0, background: 'none', color: 'inherit', font: 'inherit', minHeight: 40, padding: '8px 4px 8px 12px', cursor: 'pointer' }}>
             Better on a laptop · <b style={{ fontWeight: 650 }}>Send link</b>
           </button>
-          <button type="button" onClick={dismiss} aria-label="Close" style={{ width: 30, height: 30, border: 0, borderRadius: 15, background: 'rgba(255,255,255,0.12)', color: 'inherit', font: `500 15px/30px ${FONT}`, padding: 0, cursor: 'pointer' }}>
+          <button type="button" onClick={dismiss} aria-label="Close" style={{ width: 40, height: 40, border: 0, borderRadius: 20, background: 'rgba(255,255,255,0.12)', color: 'inherit', font: `500 16px/40px ${FONT}`, padding: 0, cursor: 'pointer' }}>
             ×
           </button>
         </motion.div>

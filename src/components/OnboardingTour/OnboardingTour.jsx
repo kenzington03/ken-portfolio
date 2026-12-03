@@ -8,7 +8,7 @@ const STEPS = [
   {
     selector: '[data-tour="dock-portfolio"]',
     title: 'The work',
-    text: 'Portfolio holds the projects, best work first. It opens on its own in a moment, and lives here in the Dock.',
+    text: 'Portfolio holds every project, best work first. It lives here in the Dock: open it again any time.',
     placement: 'top',
   },
   {
@@ -30,17 +30,25 @@ const GAP = 16;
 const SPOTLIGHT_PAD = 8;
 
 export default function OnboardingTour() {
-  const { helloVisible, helloDismissed, clearTourGate } = useOS();
+  const { helloVisible, helloDismissed, clearTourGate, windows } = useOS();
+  // The tour waits until the visitor has seen the work and closed it: it
+  // starts on a clear desk, never over a project.
+  const openCount = (windows || []).filter((w) => !w.minimized).length;
+  const [hadWindow, setHadWindow] = useState(false);
+  useEffect(() => {
+    if (openCount > 0) setHadWindow(true);
+  }, [openCount]);
+  const deskClear = hadWindow && openCount === 0;
   const [seen, markSeen] = useSeenOnce('onboarding-tour-v3');
   const [active, setActive] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [rect, setRect] = useState(null);
 
   useEffect(() => {
-    if (helloVisible || !helloDismissed || seen) return undefined;
+    if (helloVisible || !helloDismissed || seen || !deskClear || active) return undefined;
     const timer = setTimeout(() => setActive(true), 900);
     return () => clearTimeout(timer);
-  }, [helloVisible, helloDismissed, seen]);
+  }, [helloVisible, helloDismissed, seen, deskClear, active]);
 
   /* Nothing left to run this session (already seen, or the tour's first
      target never showed up), release the Portfolio auto-open gate. */

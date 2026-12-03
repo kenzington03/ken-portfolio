@@ -50,7 +50,7 @@ export default function FunZone() {
               className={styles.iconButton}
               onClick={(e) => handleClick(item, e)}
             >
-              {showEasterEggNudge && item.nudge && <span className={styles.nudgeTooltip}>{NUDGE_TEXT}</span>}
+              {showEasterEggNudge && item.nudge && <span className={styles.nudgeTooltip} aria-hidden>{NUDGE_TEXT}</span>}
               <span className={styles.iconGraphic} data-animation-origin data-cat-skip={showBed && BED_ON.includes(id) ? '' : undefined} data-cat-surface={showBed && BED_ON.includes(id) ? undefined : ''}>
                 <DesktopIcon src={item.src} icon={item.icon} bg={item.bg} />
               </span>

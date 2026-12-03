@@ -80,6 +80,7 @@ export function createPhone3D(canvas) {
   let fit = null;
   let dead = false;
   let ready = false;
+  let failed = false;
 
   const place = () => {
     if (!fit) return;
@@ -133,10 +134,15 @@ export function createPhone3D(canvas) {
     });
     body.add(gltf.scene, patch);
     ready = true;
+  }, undefined, () => {
+    failed = true; // no model (offline, blocked): the phone ending goes flat
   });
 
   return {
     resize,
+    get failed() {
+      return failed;
+    },
     get ready() {
       return ready;
     },

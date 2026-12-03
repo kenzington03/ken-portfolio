@@ -1975,3 +1975,33 @@
   }
 }
 
+
+/* Over the loader, low and quiet: for anyone who will not wait. */
+.loaderSkip {
+  position: fixed;
+  left: 50%;
+  bottom: max(24px, calc(env(safe-area-inset-bottom, 0px) + 16px));
+  z-index: 10001;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  border-radius: 999px;
+  background: rgba(127, 127, 127, 0.12);
+  color: inherit;
+  font: 500 14px/1 var(--text, system-ui);
+  cursor: pointer;
+  transform: translateX(-50%);
+  animation: loaderSkipIn 400ms 1.2s both;
+}
+@keyframes loaderSkipIn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Narrow phones: the clock would run under "See the work". */
+@media (max-width: 380px) {
+  .place {
+    display: none;
+  }
+}

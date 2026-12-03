@@ -37,6 +37,15 @@ export function Brief({ headingId }) {
         <h2 id={headingId} className={styles.title}>
           What can I design for you?
         </h2>
+        {/* Recruiters skip the brief: the direct ways, at the top. */}
+        <p className={styles.hire}>
+          Hiring?{' '}
+          <a href="/Kenneth-Nathanael-Resume.pdf" target="_blank" rel="noreferrer">Résumé</a>
+          {' · '}
+          <a href={LINKEDIN} target="_blank" rel="noreferrer">LinkedIn</a>
+          {' · '}
+          <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+        </p>
       </header>
 
       <div className={styles.steps}>

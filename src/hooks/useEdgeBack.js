@@ -17,6 +17,13 @@ const GO = 64; // px across to count as Back
 export default function useEdgeBack({ enabled, onBack }) {
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return undefined;
+    // Only iOS Safari puts its own Back on the left edge in the page's way.
+    // Android's system Back takes edge swipes before the page sees them (and
+    // its Back already steps through the site), so there the strip is left
+    // to scroll.
+    const ua = navigator.userAgent;
+    const ios = /iP(hone|od|ad)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (!ios) return undefined;
     let t = null; // { x0, y0, x, y, claimed, decided, back }
     let cue = null;
 

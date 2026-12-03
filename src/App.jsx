@@ -1,6 +1,5 @@
 import { Suspense, lazy, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { OSProvider } from './context/OSContext.jsx';
-import { useWindowSize } from './hooks/useWindowSize.js';
 import { useTheme } from './components/IOS26/theme.js';
 import LaptopHint from './components/IOS26/LaptopHint.jsx';
 import useEdgeBack from './hooks/useEdgeBack.js';
@@ -19,23 +18,54 @@ const INTRO_ENABLED = (() => {
   }
 })();
 // Its own chunk (with three.js), so the desktop never waits on it.
-const JourneyC = lazy(() => import('./components/Journey/C/JourneyC.jsx'));
+// A chunk that fails to load (a new deploy mid-visit, a flaky connection)
+// is tried again, then the page reloads once with the new build.
+const retry = (load) => () =>
+  load().catch(
+    () =>
+      new Promise((resolve, reject) => {
+        setTimeout(() => {
+          load().then(resolve, () => {
+            try {
+              if (!sessionStorage.getItem('ken-chunk-reload')) {
+                sessionStorage.setItem('ken-chunk-reload', '1');
+                window.location.reload();
+                return;
+              }
+            } catch {
+              /* private mode */
+            }
+            reject(new Error('chunk'));
+          });
+        }, 800);
+      }),
+  );
+const JourneyC = lazy(retry(() => import('./components/Journey/C/JourneyC.jsx')));
 // Phones: the same story as the laptop, then an iPhone (iOS 26) in place of the Mac.
-const IOS26Phone = lazy(() => import('./components/IOS26/IOS26Phone.jsx'));
+const IOS26Phone = lazy(retry(() => import('./components/IOS26/IOS26Phone.jsx')));
 // Phones: the work, full screen (opens out of the iPhone's screen).
-const WorkFeed = lazy(() => import('./components/WorkFeed/WorkFeed.jsx'));
+const WorkFeed = lazy(retry(() => import('./components/WorkFeed/WorkFeed.jsx')));
 // A shared link to one project opens its page.
-const PhonePage = lazy(() => import('./components/PhonePage/PhonePage.jsx'));
+const PhonePage = lazy(retry(() => import('./components/PhonePage/PhonePage.jsx')));
 
 // The Mac itself (menu bar, desktop, Dock, apps): its own chunk, so phones never
 // download it. On a laptop it is fetched while the intro plays.
 const loadDesktop = () => import('./DesktopShell.jsx');
-const DesktopShell = lazy(loadDesktop);
+const DesktopShell = lazy(retry(loadDesktop));
 
 const BLACKOUT_MS = 380;
 
+// Phone or laptop is decided once, at load: turning a phone sideways (wider
+// than 768) must not swap the phone's site for the Mac mid-visit.
+const startsOnPhone = () => {
+  if (typeof window === 'undefined') return false;
+  if (window.innerWidth < 768) return true;
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches;
+  return !!coarse && Math.min(window.screen.width, window.screen.height) < 768;
+};
+
 function AppShell() {
-  const { isMobile } = useWindowSize();
+  const [isMobile] = useState(startsOnPhone);
   if (isMobile) return <PhoneFlow />;
   return INTRO_ENABLED ? <IntroFlow /> : <Suspense fallback={null}><DesktopShell /></Suspense>;
 }
@@ -117,6 +147,23 @@ function PhoneFlow() {
     setScreen('lock');
     setPhase('intro');
   }, []);
+  // Asked for (the feed's "Watch the story again", the phone's way out): a
+  // step of its own, so Back returns to where they asked from.
+  const watchAgain = useCallback(() => {
+    mark({ kenStory: true });
+    replay();
+  }, [replay]);
+  // Straight onto the feed (?intro=0): the entry is the feed's, so Back from
+  // the iPhone comes back to it, not to a story never seen.
+  useEffect(() => {
+    if (phaseRef.current === 'feed' && !window.history.state) {
+      try {
+        window.history.replaceState({ kenFeed: true }, '');
+      } catch {
+        /* sandboxed */
+      }
+    }
+  }, []);
   useEffect(() => {
     // Back must not restore the old scroll (deep in the story, at the phone).
     const prev = window.history.scrollRestoration;
@@ -130,6 +177,7 @@ function PhoneFlow() {
         setPhase('feed');
       } else if (st.kenPhone) setPhase('phone');
       else if (now !== 'intro') replay();
+      // (st.kenStory, or the first entry: the story, from the top.)
     };
     window.addEventListener('popstate', on);
     return () => {
@@ -160,9 +208,9 @@ function PhoneFlow() {
         <Suspense fallback={fallback}>
           {phase === 'intro' && <JourneyC phone skipLoader={skipLoader} onReachScreen={toPhone} onSkip={() => toFeed(false)} />}
           {phase === 'phone' && (
-            <IOS26Phone device theme={theme} onThemeChange={setTheme} screen={screen} onScreenChange={onScreen} autoNotifs onExit={replay} onOpenWork={() => toFeed(true)} />
+            <IOS26Phone device theme={theme} onThemeChange={setTheme} screen={screen} onScreenChange={onScreen} autoNotifs onExit={watchAgain} onOpenWork={() => toFeed(true)} />
           )}
-          {phase === 'feed' && <WorkFeed from={feedFrom} onMore={toHomeScreen} onStory={replay} />}
+          {phase === 'feed' && <WorkFeed from={feedFrom} onMore={toHomeScreen} onStory={watchAgain} />}
         </Suspense>
       )}
       {phase !== 'work' && <LaptopHint phase={phase} onSeeWork={() => toFeed(true)} />}

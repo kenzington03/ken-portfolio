@@ -9,13 +9,10 @@ import { workSlugFromUrl } from '../../utils/route.js';
 const OPEN_AFTER_MS = 1100;
 const BEST_AFTER_MS = 650;
 
-/* Safety net: if the tour never resolves (target missing, race, etc.),
-   don't leave a first-time visitor without the Portfolio window forever. */
-const TOUR_GATE_TIMEOUT_MS = 60_000;
 
 /** Opens Portfolio, from its icon, once the desk has said hello. */
 export default function JourneyBridge() {
-  const { helloDismissed, shouldAutoOpenPortfolio, tourBlocking, launchApp, openProject } = useOS();
+  const { helloDismissed, shouldAutoOpenPortfolio, launchApp, openProject } = useOS();
   const didAutoOpen = useRef(false);
   // launchApp changes with every window that opens; the sequence must not
   // restart (or be cancelled) because of that.
@@ -43,9 +40,11 @@ export default function JourneyBridge() {
       setTimeout(() => openRef.current(linked?.id ?? BEST_WORK_ID, { auto: true }), BEST_AFTER_MS);
     };
 
-    const timer = setTimeout(open, tourBlocking && !linked ? TOUR_GATE_TIMEOUT_MS : OPEN_AFTER_MS);
+    // The work first, always: the tour waits for the visitor to close it
+    // (OnboardingTour), it never holds the work back.
+    const timer = setTimeout(open, OPEN_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [helloDismissed, shouldAutoOpenPortfolio, tourBlocking]);
+  }, [helloDismissed, shouldAutoOpenPortfolio]);
 
   return null;
 }
