@@ -6,7 +6,7 @@
 export const CASE_STUDIES = {
   '02-milestone': {
     brief:
-      'Milestone had just rebranded. The new guidelines had to be used by every global team, and marketing needed design work done in-house, fast.',
+      'Milestone had just rebranded. Every global team needed to use the new guidelines, and marketing wanted its design done in-house.',
     role: 'Design Lead, Creative Studio. Brand custodian for the company.',
     lead: [
       'Helped build the in-house creative studio inside marketing',
@@ -31,7 +31,7 @@ export const CASE_STUDIES = {
   },
   '01-fluidai': {
     brief:
-      'Fluid AI, a Web3 liquidity platform, needed one brand that holds together across its product, its social channels and its merchandise.',
+      'Fluid AI, a Web3 liquidity platform, needed one brand across its product, its social channels and its merch.',
     role: 'Dedicated designer on the account for two years, at Tandem Digital, the agency I co-founded.',
     lead: [
       'Ran the account while running the rest of the agency’s client roster',
@@ -53,40 +53,40 @@ export const CASE_STUDIES = {
   '04-lebron-nike': {
     brief:
       'A personal project, not client work and not affiliated with Nike: what if the Nike app and site were built around one athlete’s story?',
-    role: 'Everything: concept, UX and visual design.',
+    role: 'Concept, UX and visual design, on my own.',
     did: [
       'Put LeBron James’ story across the top of the page',
       'Put the product where the eye lands, in the middle of the screen',
       'Designed it for both the app and the website',
     ],
-    results: [{ value: 'Practice', label: 'made to push how far a product page can go' }],
+    results: [{ value: 'Practice', label: 'self-initiated' }],
   },
   '05-social-media': {
-    brief: 'Food, retail and lifestyle brands that need to show up on social every week, in a way people stop for.',
+    brief: 'Food, retail and lifestyle brands posting on social every week.',
     role: 'Designer: posts, reels, ads and launch campaigns.',
     clients: ['Big Mamas', 'Devils Row Gin', 'Liberty Ladders', 'Mistins', 'QMart'],
     did: ['Post and carousel systems each brand can keep using', 'Launch and campaign creatives', 'Ads and reels'],
   },
   '06-branding': {
-    brief: 'Consumer brands that needed an identity, packaging and campaign visuals, from scratch or refreshed.',
+    brief: 'Consumer brands that needed a new or refreshed identity, packaging and campaign visuals.',
     role: 'Designer: identity, packaging and campaigns.',
     clients: ['Sampoorna Supermarket', 'Step-Set-Go', 'Truearte'],
     did: ['Identity systems: logo, colour, type', 'Packaging', 'Campaign visuals, in store and online'],
   },
   '07-web-ui': {
-    brief: 'E-commerce and service brands that needed websites and product screens people find easy to use.',
+    brief: 'E-commerce and service brands that needed websites and app screens.',
     role: 'Designer: web and product UI.',
     clients: ['Big Mamas', 'Cancelled Plans', 'Liberty Ladders', 'Tahini', 'TrueHerb'],
     did: ['Websites, from structure to visual design', 'Product and app screens'],
   },
   '08-print-info': {
-    brief: 'Information that has to be read and understood at a glance, on paper and on walls.',
+    brief: 'Safety notices, infographics and print for hotels.',
     role: 'Designer: print and information graphics.',
     clients: ['Marriott'],
     did: ['Covid safety graphics', 'Infographics', 'Print collateral'],
   },
   '09-motion': {
-    brief: 'Campaigns and social channels that needed things to move: from explainers to launch films.',
+    brief: 'Explainers, launch films and social videos for campaigns.',
     role: 'Designer and editor: motion graphics and video.',
     did: ['Motion graphics for campaigns and social', 'Editing, from the idea to the final cut', 'AI in concepting, motion and voiceover'],
   },

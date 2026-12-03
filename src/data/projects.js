@@ -43,7 +43,8 @@ export const projects = [
     logo: '/assets/projects/01-fluidai/cover.jpg',
     cover: '/assets/projects/01-fluidai/thumb.jpg',
     tags: ['branding', 'ui-ux', 'motion', 'campaign'],
-    description: '[ placeholder ]',
+    description:
+      'Two years as the designer on Fluid AI, a Web3 liquidity platform, through Tandem Digital. Logo, type and colour first, then the product screens, infographics, social posts and merch.',
     dateModified: '2023-09-15',
   },
   {
@@ -72,7 +73,8 @@ export const projects = [
     logo: '/assets/projects/03-marriott-aloft/cover.jpg',
     cover: '/assets/projects/hero%20images/hero-mariott.jpeg',
     tags: ['branding', 'print', 'illustration', 'events'],
-    description: '[ placeholder ]',
+    description:
+      'Artwork and environmental graphics for Marriott, Sheraton and Aloft properties, and the print that went with them.',
     dateModified: '2022-06-10',
   },
   {
@@ -104,7 +106,8 @@ export const projects = [
     logo: '/assets/projects/05-social-media/cover.jpg',
     cover: '/assets/projects/hero%20images/hero-social-media.jpeg',
     tags: ['social', 'campaign', 'motion'],
-    description: '[ placeholder ]',
+    description:
+      'Weekly posts, reels, ads and launch creatives for Big Mamas, Devils Row Gin, Liberty Ladders, Mistins and QMart.',
     dateModified: '2024-03-08',
   },
   {
@@ -119,7 +122,8 @@ export const projects = [
     logo: '/assets/projects/06-branding/cover.jpg',
     cover: '/assets/projects/hero%20images/hero-branding.jpg',
     tags: ['branding', 'print', 'illustration'],
-    description: '[ placeholder ]',
+    description:
+      'Logos, packaging and campaign visuals for Sampoorna Supermarket, Step-Set-Go and Truearte.',
     dateModified: '2023-07-14',
   },
   {
@@ -133,7 +137,8 @@ export const projects = [
     logo: '/assets/projects/07-web-ui/cover.jpg',
     cover: '/assets/projects/hero%20images/hero-web-ui.jpg',
     tags: ['ui-ux', 'branding'],
-    description: '[ placeholder ]',
+    description:
+      'Websites and app screens for Big Mamas, Cancelled Plans, Liberty Ladders, Tahini and TrueHerb.',
     dateModified: '2023-05-30',
   },
   {
@@ -147,7 +152,8 @@ export const projects = [
     logo: '/assets/projects/08-print-info/cover.jpg',
     cover: '/assets/projects/hero%20images/hero-print-info.jpg',
     tags: ['print', 'illustration', 'branding'],
-    description: '[ placeholder ]',
+    description:
+      'Covid safety graphics, infographics and print collateral for Marriott.',
     dateModified: '2023-02-18',
   },
   {
@@ -161,7 +167,8 @@ export const projects = [
     logo: '/assets/projects/09-motion/cover.jpg',
     cover: '/assets/projects/hero%20images/hero-motion.jpg',
     tags: ['motion', 'campaign', 'social'],
-    description: '[ placeholder ]',
+    description:
+      'Motion graphics and video edits for campaigns and social, from the first idea to the final cut.',
     dateModified: '2023-10-05',
   },
 ];

@@ -1,8 +1,9 @@
-import { Suspense, lazy, startTransition, useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { Suspense, lazy, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { OSProvider } from './context/OSContext.jsx';
 import { useWindowSize } from './hooks/useWindowSize.js';
 import { useTheme } from './components/IOS26/theme.js';
 import LaptopHint from './components/IOS26/LaptopHint.jsx';
+import { deviceFit, INSET_X, INSET_Y, SCREEN_H, SCREEN_W } from './components/IOS26/geometry.js';
 import WelcomeScreen from './components/WelcomeScreen/WelcomeScreen.jsx';
 import { clearWork, workSlugFromUrl } from './utils/route.js';
 import styles from './App.module.css';
@@ -20,6 +21,8 @@ const INTRO_ENABLED = (() => {
 const JourneyC = lazy(() => import('./components/Journey/C/JourneyC.jsx'));
 // Phones: the same story as the laptop, then an iPhone (iOS 26) in place of the Mac.
 const IOS26Phone = lazy(() => import('./components/IOS26/IOS26Phone.jsx'));
+// Phones: the work, full screen (opens out of the iPhone's screen).
+const WorkFeed = lazy(() => import('./components/WorkFeed/WorkFeed.jsx'));
 // A shared link to one project opens its page.
 const PhonePage = lazy(() => import('./components/PhonePage/PhonePage.jsx'));
 
@@ -43,58 +46,116 @@ function AppShell() {
  *  (/work/<slug>) goes straight to that project's page; `?intro=0` straight to
  *  the home screen. */
 function PhoneFlow() {
-  const [phase, setPhase] = useState(() => (workSlugFromUrl() ? 'work' : INTRO_ENABLED ? 'intro' : 'phone'));
-  const [screen, setScreen] = useState(() => (INTRO_ENABLED ? 'lock' : 'home'));
+  // intro (the story) -> phone (the iPhone it ends on) -> feed (the work, full
+  // screen). The home screen is still there for anyone who wants to play.
+  const [phase, setPhase] = useState(() => (workSlugFromUrl() ? 'work' : INTRO_ENABLED ? 'intro' : 'feed'));
+  const [screen, setScreen] = useState('lock');
   const [theme, setTheme] = useTheme();
+  const [feedFrom, setFeedFrom] = useState(null);
+  const [skipLoader, setSkipLoader] = useState(false);
+  const homeOk = useRef(false); // once they ask for the home screen, unlocking goes there
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
   useLayoutEffect(() => {
     const root = document.documentElement;
-    // The story scrolls the page; the phone is a fixed surface that does not.
-    root.classList.toggle('intro-scroll', phase !== 'work');
-    if (phase !== 'intro') window.scrollTo(0, 0);
-    root.style.overflow = phase === 'phone' ? 'hidden' : '';
+    // The story scrolls the page; the phone and the feed are fixed surfaces.
+    root.classList.toggle('intro-scroll', phase === 'intro');
+    window.scrollTo(0, 0);
+    root.style.overflow = phase === 'phone' || phase === 'feed' ? 'hidden' : '';
     return () => {
       root.classList.remove('intro-scroll');
       root.style.overflow = '';
     };
   }, [phase]);
+
+  /* History: every step is an entry, so Back (the button, or Safari's swipe
+     from the left edge) goes one step back: feed -> phone -> story. The phone's
+     own layers (an app, a folder) push their own entries ({ ios }). Back never
+     reloads the story's loader. */
+  const mark = (state) => {
+    try {
+      window.history.pushState(state, '');
+    } catch {
+      /* sandboxed frame */
+    }
+  };
   // As a transition: the story's last frame (its phone, lit) stays up until the
   // real phone is ready to take its place, so there is no blank frame between.
   const toPhone = useCallback(() => {
+    // (It can fire twice, and fires once as the story remounts at the top: the
+    // phone is far down the page, so near the top it is not really reached.)
+    if (phaseRef.current !== 'intro' || window.history.state?.kenPhone || window.scrollY < window.innerHeight * 2) return;
+    phaseRef.current = 'phone';
+    mark({ kenPhone: true });
     startTransition(() => {
       setScreen('lock');
       setPhase('phone');
     });
   }, []);
-  const toHome = useCallback(() => {
+  const toFeed = useCallback((fromPhone) => {
+    if (phaseRef.current === 'feed') return;
+    if (fromPhone) {
+      const g = deviceFit();
+      setFeedFrom({ left: g.left + INSET_X * g.k, top: g.top + INSET_Y * g.k, width: SCREEN_W * g.k, height: SCREEN_H * g.k, radius: 54 * g.k });
+    } else setFeedFrom(null);
+    phaseRef.current = 'feed';
+    mark({ kenFeed: true });
+    setPhase('feed');
+  }, []);
+  const toHomeScreen = useCallback(() => {
+    homeOk.current = true;
+    mark({ kenPhone: true });
     setScreen('home');
     setPhase('phone');
   }, []);
-  // "Back to the story" (Control Center, Settings): the journey from the top.
+  // Back to the story, from the top, without the loader.
   const replay = useCallback(() => {
     if (workSlugFromUrl()) clearWork();
     window.scrollTo(0, 0);
+    setSkipLoader(true);
     setScreen('lock');
     setPhase('intro');
   }, []);
-  // The browser's own Back (or Safari's edge swipe) also leaves the phone for
-  // the story, instead of leaving the site.
   useEffect(() => {
-    if (phase !== 'phone') return undefined;
-    if (!window.history.state?.kenPhone) window.history.pushState({ kenPhone: true }, '');
-    window.addEventListener('popstate', replay);
-    return () => window.removeEventListener('popstate', replay);
-  }, [phase, replay]);
+    // Back must not restore the old scroll (deep in the story, at the phone).
+    const prev = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
+    const on = (e) => {
+      const st = e.state || {};
+        const now = phaseRef.current;
+      if (now === 'work' || st.ios || st.work) return;
+      if (st.kenFeed) {
+        setFeedFrom(null);
+        setPhase('feed');
+      } else if (st.kenPhone) setPhase('phone');
+      else if (now !== 'intro') replay();
+    };
+    window.addEventListener('popstate', on);
+    return () => {
+      window.removeEventListener('popstate', on);
+      window.history.scrollRestoration = prev;
+    };
+  }, [replay]);
+  // Unlocking the phone opens the work (unless they asked for the home screen).
+  const onScreen = useCallback(
+    (s) => {
+      if (s === 'home' && !homeOk.current) toFeed(true);
+      else setScreen(s);
+    },
+    [toFeed],
+  );
   // One boundary for the story and the phone (see toPhone). The phone's room colour
   // (ROOM in IOS26/geometry.js) if it is ever the first thing loading.
-  const fallback = <div style={{ minHeight: '100svh', background: phase === 'phone' ? '#08080a' : '#ededea' }} />;
+  const fallback = <div style={{ minHeight: '100svh', background: phase === 'intro' ? '#ededea' : '#08080a' }} />;
   return (
     <>
       {phase !== 'work' && (
         <Suspense fallback={fallback}>
-          {phase === 'intro' && <JourneyC phone onReachScreen={toPhone} onSkip={toHome} />}
+          {phase === 'intro' && <JourneyC phone skipLoader={skipLoader} onReachScreen={toPhone} onSkip={() => toFeed(false)} />}
           {phase === 'phone' && (
-            <IOS26Phone device theme={theme} onThemeChange={setTheme} screen={screen} onScreenChange={setScreen} autoNotifs onExit={replay} />
+            <IOS26Phone device theme={theme} onThemeChange={setTheme} screen={screen} onScreenChange={onScreen} autoNotifs onExit={replay} onOpenWork={() => toFeed(true)} />
           )}
+          {phase === 'feed' && <WorkFeed from={feedFrom} onMore={toHomeScreen} onStory={replay} />}
         </Suspense>
       )}
       {phase === 'intro' && <LaptopHint />}

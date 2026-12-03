@@ -1427,7 +1427,7 @@ function PosterBar({ palette, onInk, type, onType, onAlign, onReset, onDone }) {
   );
 }
 
-export default function JourneyC({ mode = 'open', active = true, onReachScreen, onSkip, onClosed, phone = false }) {
+export default function JourneyC({ mode = 'open', active = true, onReachScreen, onSkip, onClosed, phone = false, skipLoader = false }) {
   const closing = mode === 'close';
   const [palette, setPalette] = useState(readPalette);
   // Edit mode (wide screens with a fine pointer): the visitor remixes the
@@ -1452,7 +1452,7 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
   const [chromeOk] = useState(() => hasWebGL2() && !prefersReducedMotion());
   // Phones get an iPhone ending (DOM, iOS 26), so they never load the 3D MacBook.
   const [use3D, setUse3D] = useState(() => !phone && hasWebGL2() && !prefersReducedMotion());
-  const [loaded, setLoaded] = useState(() => closing || seenBefore());
+  const [loaded, setLoaded] = useState(() => closing || skipLoader || seenBefore());
   const [lines, setLines] = useState([false, false]);
   const [dark, setDark] = useState(closing);
   const [contactOpen, setContactOpen] = useState(false);
@@ -2303,7 +2303,10 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
     const arm = () => {
       setIdle(false);
       clearTimeout(t);
-      const roomTop = runwayRef.current ? runwayRef.current.offsetTop : maxScroll();
+      // Up to where the story waits for the last time: the closed Mac
+      // (desktop), the phone with the logo on it (phones).
+      const r = runwayRef.current;
+      const roomTop = r ? (phone ? r.offsetTop + (r.offsetHeight - window.innerHeight) * (PHONE_STOPS[0] + 0.03) : r.offsetTop + 8) : maxScroll();
       // Not while the timeline plays on by itself: nothing to prompt.
       t = setTimeout(() => setIdle(!autoRef.current && window.scrollY > 4 && window.scrollY < roomTop - 4), IDLE_HINT_MS);
     };
@@ -2313,13 +2316,16 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
       clearTimeout(t);
       setIdle(false);
     };
-  }, [loaded, closing, active]);
+  }, [loaded, closing, active, phone]);
 
   // The end of the story (the logo and its line, then the laptop). It opens
   // with a scroll, never a click.
   const [endOn, setEndOn] = useState(false);
-  useMotionValueEvent(nowT, 'change', (t) => {
-    const on = t >= END_FROM;
+  useMotionValueEvent(progress, 'change', (v) => {
+    const t = nowT.get();
+    // From the end of the career on: the ball becoming the logo, the logo,
+    // the phone. Wherever the story waits, it says to scroll.
+    const on = v >= SPAN.now[0] - 0.002 || t >= END_FROM;
     setEndOn((cur) => (cur === on ? cur : on));
   });
   // "See the work": to the closed Mac and what it is (so nobody lands on a
@@ -2608,7 +2614,7 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
       {/* At the end of the story only: the ball does the asking before that. */}
       <div className={`${styles.idleHint} ${idle && endOn && !revealed && !contactOpen ? styles.idleHintOn : ''}`} aria-hidden>
         <span>{phone ? 'Swipe up' : 'Scroll down'}</span>
-        <i />
+        <i style={phone ? { rotate: '180deg' } : undefined} />
       </div>
 
       {/* Contact, always there: bottom right, all the way through the story

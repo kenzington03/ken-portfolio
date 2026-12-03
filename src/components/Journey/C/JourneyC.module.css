@@ -1630,7 +1630,8 @@
 .idleHint {
   position: fixed;
   left: 50%;
-  bottom: clamp(20px, 4vh, 40px);
+  /* above the section nav */
+  bottom: clamp(88px, 12vh, 120px);
   z-index: 30;
   display: inline-flex;
   align-items: center;
@@ -1700,7 +1701,7 @@
 .journey[data-dark] .idleHint {
   --ink: #f2f2f0;
   --paper: #0b0b0d;
-  bottom: 44px;
+  bottom: clamp(88px, 12vh, 120px); /* above the section nav */
 }
 
 @keyframes cue {
@@ -1945,8 +1946,9 @@
   .scrollCue {
     bottom: 14px;
   }
-  .idleHint {
-    bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px));
+  .idleHint,
+  .journey[data-dark] .idleHint {
+    bottom: max(96px, calc(env(safe-area-inset-bottom) + 88px));
   }
 }
 

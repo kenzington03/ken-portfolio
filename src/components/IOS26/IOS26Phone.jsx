@@ -76,6 +76,7 @@ export default function IOS26Phone({
   inert = false,
   autoNotifs = false,
   onExit,
+  onOpenWork,
 }) {
   /* ───── size ───── */
   const [fit, setFit] = useState(1);
@@ -225,7 +226,8 @@ export default function IOS26Phone({
 
   // The first time the home screen shows, say how this phone works.
   useEffect(() => {
-    if (!device || screen !== 'home' || tutorialSeen()) return undefined;
+    // (Off: nobody read it in testing. The Tips app still has it.)
+    if (true || !device || screen !== 'home' || tutorialSeen()) return undefined;
     const id = setTimeout(() => {
       setTutorialMode('howto');
       setTutorial(true);
@@ -285,6 +287,11 @@ export default function IOS26Phone({
   );
 
   const openFolder = (key) => {
+    // Phones: the Work folder is the work feed, full screen.
+    if (key === 'work' && onOpenWork) {
+      onOpenWork();
+      return;
+    }
     if (searchOpen) {
       setSearchOpen(false);
       replaceTop('folder');
@@ -644,23 +651,6 @@ export default function IOS26Phone({
       </PhoneContext.Provider>
       </MotionConfig>
 
-      {/* The way back to the story, always in sight on the lock and home screens. */}
-      {device && onExit && !inert && !appVisible && !layerOpen && !under && (
-        <button
-          type="button"
-          onClick={onExit}
-          onPointerDown={(e) => e.stopPropagation()}
-          style={{
-            position: 'absolute', left: '50%', transform: 'translateX(-50%)', bottom: unlocked ? 128 : 56, zIndex: 40,
-            height: 44, padding: '0 18px', borderRadius: 22, border: '0.5px solid rgba(255,255,255,0.35)',
-            background: 'rgba(20,20,24,0.5)', backdropFilter: 'blur(18px) saturate(1.6)', WebkitBackdropFilter: 'blur(18px) saturate(1.6)',
-            color: '#fff', font: '600 15px/1 -apple-system, system-ui, sans-serif', whiteSpace: 'nowrap', cursor: 'pointer',
-          }}
-        >
-          ↑ Back to the story
-        </button>
-      )}
-
       {/* the edges: bottom (the Home indicator) and left (back) */}
       {!inert && (
         <>
@@ -687,7 +677,7 @@ export default function IOS26Phone({
   const stage = (
     <div className={styles.stage} style={{ transform: `scale(${scale})` }}>
       <div className={styles.deviceBox}>{body}</div>
-      <img className={styles.bezel} src={`${A}/bezel-17pro-silver.webp`} alt="" draggable={false} />
+      <img className={styles.bezel} src={`${A}/bezel-17pro-dark.webp`} alt="" draggable={false} />
     </div>
   );
 

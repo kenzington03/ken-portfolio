@@ -94,9 +94,8 @@ export { EMAIL, INSTAGRAM, LINKEDIN };
 /* Lock screen notifications. They are the site talking: tap one and it opens
    the app it came from. */
 export const NOTIFICATIONS = [
-  { id: 'n1', title: 'Messages', body: 'Ken: Thanks for stopping by.', time: 'now', icon: 'messages', appKey: 'imessage' },
-  { id: 'n2', title: 'Calendar', body: 'Want to talk? Book a call.', time: '1m ago', live: 'calendar', action: 'book' },
-  { id: 'n3', title: 'Photos', body: 'The work, one tap away.', time: '2m ago', icon: 'photos', folder: 'work', stack: true },
+  { id: 'n1', title: 'Photos', body: 'Ken shared his work with you. Tap to look.', time: 'now', icon: 'photos', folder: 'work' },
+  { id: 'n2', title: 'Messages', body: 'Ken: Thanks for stopping by.', time: '1m ago', icon: 'messages', appKey: 'imessage', stack: true },
 ];
 
 /** Every app, for Search: the grid, the dock, the games and each project. */
