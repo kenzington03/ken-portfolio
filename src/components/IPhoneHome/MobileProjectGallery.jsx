@@ -9,7 +9,7 @@ import styles from './AppSheet.module.css';
 
 /** Same media sources as the desktop ProjectViewer, laid out for the phone sheet. */
 export default function MobileProjectGallery({ project }) {
-  if (project.folder === '02-milestone') return <MilestoneGallery />;
+  if (project.campaignIds) return <MilestoneGallery project={project} />;
   if (project.folder === '04-lebron-nike') {
     return <Section label="Concept film" videos={[CLOUDINARY_VIDEOS['lebron-nike-concept']].filter(Boolean)} />;
   }
@@ -43,8 +43,8 @@ function FlatGallery({ folder }) {
   return <Section images={images} />;
 }
 
-function MilestoneGallery() {
-  const { campaigns, videoReelGroups, loading } = useMilestoneProject();
+function MilestoneGallery({ project }) {
+  const { campaigns, videoReelGroups, loading } = useMilestoneProject(project.campaignIds);
   if (loading) return <Loading />;
   return (
     <>
@@ -56,7 +56,7 @@ function MilestoneGallery() {
           videos={[...(c.heroVideo ? [c.heroVideo] : []), ...c.videos]}
         />
       ))}
-      {videoReelGroups.map((g) => (
+      {project.reel && videoReelGroups.map((g) => (
         <Section key={g.id} label={g.label} videos={g.videos} />
       ))}
     </>

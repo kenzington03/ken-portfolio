@@ -1,38 +1,29 @@
-import {
-  MILESTONE_MOMENTUM_VIDEO_KEYS,
-  MILESTONE_SERVICENOW_VIDEO_KEYS,
-  MOMENTUM_2026_HERO_VIDEO,
-} from './cloudinaryVideos.js';
+import { MILESTONE_MOMENTUM_VIDEO_KEYS } from './cloudinaryVideos.js';
 
-export const MILESTONE_BASE = '/assets/projects/02-milestone';
-export const MILESTONE_LOGO = `${MILESTONE_BASE}/logo.png`;
-
-export const MILESTONE_OVERVIEW =
-  'Milestone Technologies is a global IT services and solutions provider. As Design Lead, I lead brand campaigns across LinkedIn, print, events, and digital, from ServiceNow and Salesforce initiatives to internal comms and employer branding. Below are 13 campaign streams produced for marketing, HR, and partner teams.';
+export const MILESTONE_BASE = '/assets/projects/02-studio';
+export const MILESTONE_LOGO = null;
 
 /** Campaign folders in display order (01 = highest priority) */
 export const MILESTONE_CAMPAIGNS = [
   {
     id: '01-momentum-2026',
     slug: '01-momentum-2026',
-    label: 'Momentum 2026',
+    label: 'Momentum 2026, the kickoff',
     maxImages: 4,
-    heroVideo: MOMENTUM_2026_HERO_VIDEO,
     videoKeys: MILESTONE_MOMENTUM_VIDEO_KEYS,
     tags: ['campaign', 'events', 'motion', 'print'],
   },
   {
     id: '02-servicenow',
     slug: '02-servicenow',
-    label: 'ServiceNow',
+    label: 'ServiceNow events',
     maxImages: 16,
-    videoKeys: MILESTONE_SERVICENOW_VIDEO_KEYS,
     tags: ['campaign', 'social', 'motion', 'print'],
   },
   {
     id: '03-it-disruption',
     slug: '03-it-disruption',
-    label: 'IT Disruption Campaign',
+    label: 'Downtime, redefined',
     maxImages: 7,
     maxVideos: 0,
     tags: ['campaign', 'social', 'print'],
@@ -48,7 +39,7 @@ export const MILESTONE_CAMPAIGNS = [
   {
     id: '05-agentforce',
     slug: '05-agentforce',
-    label: 'Agentforce Campaign',
+    label: 'Agentforce',
     maxImages: 2,
     maxVideos: 0,
     tags: ['campaign', 'social'],
@@ -64,7 +55,7 @@ export const MILESTONE_CAMPAIGNS = [
   {
     id: '07-genai',
     slug: '07-genai',
-    label: 'GenAI Emailers',
+    label: 'GenAI emailers',
     maxImages: 2,
     maxVideos: 0,
     tags: ['campaign', 'social', 'motion'],
@@ -72,7 +63,7 @@ export const MILESTONE_CAMPAIGNS = [
   {
     id: '08-amgen-partnership',
     slug: '08-amgen-partnership',
-    label: 'Amgen Partnership',
+    label: 'Amgen, 35 years',
     maxImages: 2,
     maxVideos: 0,
     tags: ['campaign', 'branding', 'events'],
@@ -80,7 +71,7 @@ export const MILESTONE_CAMPAIGNS = [
   {
     id: '09-orbie-awards',
     slug: '09-orbie-awards',
-    label: 'Orbie Awards',
+    label: 'CIO ORBIE awards',
     maxImages: 8,
     maxVideos: 0,
     tags: ['campaign', 'events', 'branding'],
@@ -88,7 +79,7 @@ export const MILESTONE_CAMPAIGNS = [
   {
     id: '10-events',
     slug: '10-events',
-    label: 'Events',
+    label: 'Event schedules and booths',
     maxImages: 3,
     maxVideos: 0,
     tags: ['events', 'print', 'branding'],
@@ -96,7 +87,7 @@ export const MILESTONE_CAMPAIGNS = [
   {
     id: '11-branding',
     slug: '11-branding',
-    label: 'Branding',
+    label: 'Offices and stationery',
     maxImages: 13,
     maxVideos: 0,
     tags: ['branding', 'print', 'illustration'],
@@ -104,7 +95,7 @@ export const MILESTONE_CAMPAIGNS = [
   {
     id: '12-internal-social',
     slug: '12-internal-social',
-    label: 'Internal Social',
+    label: 'Invitations',
     maxImages: 6,
     maxVideos: 0,
     tags: ['social', 'campaign', 'branding'],
@@ -112,7 +103,7 @@ export const MILESTONE_CAMPAIGNS = [
   {
     id: '13-others',
     slug: '13-others',
-    label: 'Others',
+    label: 'Flyers and posters',
     maxImages: 5,
     maxVideos: 0,
     tags: ['campaign', 'print', 'social'],

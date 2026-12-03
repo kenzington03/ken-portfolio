@@ -43,10 +43,12 @@ function filesOf(folder) {
 
 /** The pieces shown for a project (not Best Work, which has its own). */
 function piecesFor(p) {
-  if (p.folder === '02-milestone') {
-    // One piece per campaign: each campaign folder's cover (Momentum leads Best Work).
-    const covers = ASSETS.filter((a) => /^\/assets\/projects\/02-milestone\/[^/]+\/cover\.(jpg|png)$/.test(a) && !a.includes('momentum'));
-    return covers.slice(0, MAX).map((x) => img(x, `${p.name}: ${x.split('/')[4].replace(/^\d+-/, '').replace(/-/g, ' ')}`));
+  if (p.campaignIds) {
+    // The studio projects: the campaigns' pieces in turn, the opening film first.
+    const lists = p.campaignIds.map((id) => filesOf(`02-studio/${id}`));
+    const out = p.reel ? [vid('opening-film')].filter(Boolean) : p.loop ? [{ type: 'video', src: p.loop }] : [];
+    for (let i = 0; out.length < MAX && lists.some((l) => l[i]); i += 1) lists.forEach((l) => l[i] && out.push(img(l[i], p.name)));
+    return out.slice(0, MAX);
   }
   if (p.folder === '04-lebron-nike') return [vid('lebron-nike-concept'), img(p.cover, p.name)].filter(Boolean);
   if (p.folder === '09-motion') return MOTION_REEL_VIDEO_KEYS.slice(0, 6).map(vid).filter(Boolean);
@@ -89,7 +91,7 @@ function Piece({ piece, live, near }) {
   if (piece.type === 'video') {
     return (
       <div className={styles.piece}>
-        <video ref={ref} className={styles.media} src={piece.src} muted loop playsInline preload="metadata" aria-label="Video" />
+        <video ref={ref} className={styles.media} src={piece.src} poster={piece.src.startsWith('/assets/videos/') ? piece.src.replace(/\.mp4$/, '.jpg') : undefined} muted loop playsInline preload="metadata" aria-label="Video" />
       </div>
     );
   }
@@ -187,7 +189,7 @@ function End({ onMore, onStory }) {
             Resume
           </a>
           <button type="button" className={styles.secondary} onClick={share}>
-            Send me the link
+            Send to my laptop
           </button>
         </div>
         <div className={styles.row}>
@@ -246,7 +248,7 @@ export default function WorkFeed({ from, onMore, onStory }) {
       <header className={styles.top}>
         <span className={styles.who}>
           <b>Kenneth Nathanael</b>
-          <span>Designer · Milestone, Marriott, Fluid AI</span>
+          <span>Designer · brands, campaigns, events</span>
         </span>
         <a className={styles.hi} href={WA} target="_blank" rel="noreferrer">
           <i aria-hidden />

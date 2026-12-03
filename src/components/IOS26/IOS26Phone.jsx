@@ -161,6 +161,7 @@ export default function IOS26Phone({
      at a time. Closing from the phone's own UI pops that entry, so the two never
      disagree. */
   const stack = useRef([]);
+  const subCbs = useRef([]); // what each step inside an app undoes
   const ignorePop = useRef(0);
   const sync = () => setDepth(stack.current.length);
   const top = () => stack.current[stack.current.length - 1];
@@ -198,6 +199,7 @@ export default function IOS26Phone({
     else if (kind === 'search') setSearchOpen(false);
     else if (kind === 'switcher') setSwitcher(false);
     else if (kind === 'tutorial') setTutorial(false);
+    else if (kind === 'sub') subCbs.current.pop()?.();
     else if (kind === 'app') {
       setSwitcher(false);
       setAppClose((n) => n + 1);
@@ -370,7 +372,23 @@ export default function IOS26Phone({
     setActiveApp(null);
     setAppDrag(0);
     setAppLive(false);
-    if (top() === 'app') popEntry();
+    // The app's entry, and a page open inside it, go in one step.
+    let n = 0;
+    while (top() === 'sub' || top() === 'app') {
+      const k = stack.current.pop();
+      n += 1;
+      if (k === 'sub') subCbs.current.pop();
+      if (k === 'app') break;
+    }
+    if (n) {
+      sync();
+      ignorePop.current += 1;
+      try {
+        window.history.go(-n);
+      } catch {
+        ignorePop.current -= 1;
+      }
+    }
   };
 
   const fromNotification = (n) => {
@@ -557,8 +575,15 @@ export default function IOS26Phone({
       fullscreen,
       isFullscreen: isFs,
       exit: onExit || null,
+      // A page inside an app: Back (the button on screen, the browser's, or a
+      // swipe from the left edge) undoes it, before it closes the app.
+      pushSub: (undo) => {
+        subCbs.current.push(undo);
+        push('sub');
+      },
+      back,
     }),
-    [theme, onThemeChange, open, push, wallpaper, setWallpaper, brightness, net, toast, fullscreen, isFs, onExit],
+    [back, theme, onThemeChange, open, push, wallpaper, setWallpaper, brightness, net, toast, fullscreen, isFs, onExit],
   );
 
   /* ───── screen ───── */
@@ -663,7 +688,7 @@ export default function IOS26Phone({
             role="button"
             aria-label={appVisible || layerOpen ? 'Home indicator: swipe up to go home' : unlocked ? 'Home indicator: tap to lock' : 'Home indicator: swipe up to unlock'}
           />
-          <div className={ov.edgeLeft} onPointerDown={lDown} onPointerMove={lMove} onPointerUp={lUp} onPointerCancel={lUp} aria-hidden />
+          <div className={ov.edgeLeft} data-own-edge onPointerDown={lDown} onPointerMove={lMove} onPointerUp={lUp} onPointerCancel={lUp} aria-hidden />
           {backDx !== null && (
             <div className={ov.backHint} style={{ transform: `translateX(${Math.min(70, backDx) - 6}px)`, opacity: Math.min(1, backDx / 40) }}>
               <Glyph name="back" size={22} />

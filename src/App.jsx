@@ -3,6 +3,7 @@ import { OSProvider } from './context/OSContext.jsx';
 import { useWindowSize } from './hooks/useWindowSize.js';
 import { useTheme } from './components/IOS26/theme.js';
 import LaptopHint from './components/IOS26/LaptopHint.jsx';
+import useEdgeBack from './hooks/useEdgeBack.js';
 import { deviceFit, INSET_X, INSET_Y, SCREEN_H, SCREEN_W } from './components/IOS26/geometry.js';
 import WelcomeScreen from './components/WelcomeScreen/WelcomeScreen.jsx';
 import { clearWork, workSlugFromUrl } from './utils/route.js';
@@ -136,6 +137,12 @@ function PhoneFlow() {
       window.history.scrollRestoration = prev;
     };
   }, [replay]);
+  // A swipe in from the left edge is the site's own Back (one step), never
+  // Safari's: in the story there is nothing behind, so it does nothing.
+  const edgeBack = useCallback(() => {
+    if (phaseRef.current === 'phone' || phaseRef.current === 'feed') window.history.back();
+  }, []);
+  useEdgeBack({ enabled: phase !== 'work', onBack: edgeBack });
   // Unlocking the phone opens the work (unless they asked for the home screen).
   const onScreen = useCallback(
     (s) => {
@@ -158,7 +165,7 @@ function PhoneFlow() {
           {phase === 'feed' && <WorkFeed from={feedFrom} onMore={toHomeScreen} onStory={replay} />}
         </Suspense>
       )}
-      {phase === 'intro' && <LaptopHint />}
+      {phase !== 'work' && <LaptopHint phase={phase} onSeeWork={() => toFeed(true)} />}
       {phase === 'work' && (
         <Suspense fallback={<div style={{ minHeight: '100svh', background: '#ededea' }} />}>
           <PhonePage onReplay={() => {

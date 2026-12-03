@@ -239,9 +239,28 @@ export function CameraApp() {
 /* ───────────────────────── Photos ───────────────────────── */
 
 export function PhotosApp() {
-  const { openApp, toast } = usePhone();
+  const { openApp, toast, pushSub, back } = usePhone();
   const mine = usePhotos();
-  const [view, setView] = useState(null); // an item of mine, open full screen
+  const [view, setViewRaw] = useState(null); // an item of mine, open full screen
+  // Opening one is a step: Back (or a swipe from the left edge) closes it first.
+  const openRef = useRef(false);
+  const setView = (v) => {
+    if (!pushSub) return setViewRaw(v);
+    if (v) {
+      setViewRaw(v);
+      if (!openRef.current) {
+        openRef.current = true;
+        pushSub(() => {
+          openRef.current = false;
+          setViewRaw(null);
+        });
+      }
+    } else if (openRef.current) {
+      openRef.current = false;
+      back();
+    }
+    return undefined;
+  };
   const work = useMemo(() => {
     const out = [];
     BEST_WORK.forEach((b) => {

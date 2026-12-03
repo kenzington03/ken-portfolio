@@ -31,7 +31,7 @@ export const CHAPTERS = [
     from: 0.33,
     to: 0.52,
     color: '#ff3d8b',
-    caption: 'Campaign films and event visuals for Milestone’s Momentum 2026.',
+    caption: 'Campaign films and event visuals for a company kickoff, Momentum 2026.',
   },
   {
     id: 'interfaces',

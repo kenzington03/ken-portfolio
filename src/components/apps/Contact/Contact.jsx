@@ -63,7 +63,7 @@ function KenCard() {
         <div className={styles.avatar} aria-hidden />
         <div>
           <h1 className={styles.name}>Kenneth Nathanael</h1>
-          <p className={styles.job}>Design Lead · Milestone Technologies</p>
+          <p className={styles.job}>Design Lead · In-house creative studio</p>
         </div>
       </header>
       <div className={styles.actions}>

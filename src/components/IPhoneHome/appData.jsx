@@ -75,13 +75,6 @@ const ClaudeSparkIcon = () => (
   </svg>
 );
 
-const MilestoneIcon = () => (
-  <svg width="30" height="30" viewBox="0 0 30 30" fill="none">
-    <path d="M5 25L15 5l10 20" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-    <path d="M8.5 18h13" stroke="white" strokeWidth="2.5" strokeLinecap="round"/>
-  </svg>
-);
-
 /* ─── Dock glyphs ─── */
 const PhoneIcon = () => (
   <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
@@ -175,15 +168,6 @@ export const HOME_APPS = [
     imgSrc: '/assets/icons/dock-claude-logo.webp',
     style: 'linear-gradient(135deg, #da7756 0%, #bd5b3a 100%)',
     icon: <ClaudeSparkIcon />,
-  },
-  {
-    id: 'milestone',
-    label: 'Milestone',
-    type: 'app',
-    appKey: 'milestone',
-    imgSrc: '/assets/icons/desktop-milestone.webp',
-    style: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%)',
-    icon: <MilestoneIcon />,
   },
   {
     id: 'social',
@@ -327,7 +311,7 @@ const dockApp = (id) => DOCK_APPS.find((a) => a.id === id);
 export const APP_LIBRARY = [
   { id: 'suggestions', label: 'Suggestions', apps: ['about', 'portfolio', 'contact', 'resume'].map(byId) },
   { id: 'recent', label: 'Recently Added', apps: [byId('claude'), dockApp('spotify'), byId('imessage'), dockApp('safari')] },
-  { id: 'work', label: 'Work', apps: [byId('milestone'), byId('social'), byId('print'), ...PROJECT_APPS] },
+  { id: 'work', label: 'Work', apps: [byId('social'), byId('print'), ...PROJECT_APPS] },
   { id: 'games', label: 'Games', apps: games },
   { id: 'projects', label: 'Projects', apps: PROJECT_APPS },
   { id: 'utilities', label: 'Utilities', apps: [dockApp('phone'), dockApp('safari'), byId('imessage'), byId('contact')] },

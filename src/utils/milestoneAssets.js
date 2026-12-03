@@ -65,11 +65,11 @@ function loadVideoReelGroups() {
   ];
 }
 
-export async function loadMilestoneProject() {
-  const logoOk = await probeImage(MILESTONE_LOGO);
+export async function loadMilestoneProject(campaignIds) {
+  const logoOk = MILESTONE_LOGO ? await probeImage(MILESTONE_LOGO) : false;
 
   const campaigns = await Promise.all(
-    MILESTONE_CAMPAIGNS.map(async (campaign) => {
+    MILESTONE_CAMPAIGNS.filter((c) => !campaignIds || campaignIds.includes(c.id)).map(async (campaign) => {
       const images = await loadCampaignImages(campaign.slug, campaign.maxImages);
       const videos = loadCampaignVideos(campaign);
       return {

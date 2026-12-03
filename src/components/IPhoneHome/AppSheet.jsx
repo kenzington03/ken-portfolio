@@ -354,25 +354,6 @@ function ClaudeMobileContent() {
   );
 }
 
-/* ─── Milestone app content ─── */
-function MilestoneContent() {
-  return (
-    <div className={styles.scrollContent}>
-      <div className={styles.milestoneHero}>
-        <img src="/assets/icons/desktop-milestone.webp" alt="Milestone" className={styles.milestoneIcon}
-          onError={e => { e.currentTarget.style.display = 'none'; }} />
-        <h2>Milestone Technologies</h2>
-        <p>Enterprise IT Solutions & Managed Services</p>
-      </div>
-      <div className={styles.aboutBio}>
-        <p>Milestone Technologies is a global IT service management company, providing best-in-class services including managed IT services, cloud solutions, and AV/digital workplace solutions.</p>
-        <a href="https://www.milestonetechinc.com" target="_blank" rel="noreferrer" className={styles.downloadBtn} style={{ marginTop: 20, display: 'inline-flex' }}>
-          Visit Website
-        </a>
-      </div>
-    </div>
-  );
-}
 
 /* ─── Social / Print content ─── */
 function CategoryContent({ appKey }) {
@@ -459,12 +440,18 @@ function HomeIndicator({ tone, onClose }) {
 }
 
 export default function AppSheet({ app, onClose, closeRequest = 0 }) {
-  const { theme } = usePhone();
+  const { theme, pushSub, back } = usePhone();
   // Reduce Motion: no zoom out of the icon, the app simply fades in and out.
   const reduced = useReducedMotion();
   const [shown, setShown] = useState(null);
   const [closing, setClosing] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
+  // A project opened inside an app is a step of its own: Back (the button, or
+  // a swipe from the left edge) goes back to the list, not out of the app.
+  const openProject = (p) => {
+    setSelectedProject(p);
+    pushSub?.(() => setSelectedProject(null));
+  };
 
   useEffect(() => {
     if (!app) return;
@@ -530,8 +517,6 @@ export default function AppSheet({ app, onClose, closeRequest = 0 }) {
     content = <SpotifyApp />;
   } else if (appKey === 'claude') {
     content = <ClaudeMobileContent />;
-  } else if (appKey === 'milestone') {
-    content = <MilestoneContent />;
   } else if (appKey === 'social' || appKey === 'print') {
     content = <CategoryContent appKey={appKey} />;
   } else if (IMMERSIVE.has(appKey)) {
@@ -539,14 +524,14 @@ export default function AppSheet({ app, onClose, closeRequest = 0 }) {
   } else if (appKey && appKey.startsWith('project-')) {
     const project = projects.find((p) => p.slug === appKey.replace('project-', ''));
     content = !project ? (
-      <ProjectList onProjectTap={setSelectedProject} />
+      <ProjectList onProjectTap={openProject} />
     ) : project.id === BEST_WORK_ID ? (
-      <BestWorkContent onProjectTap={setSelectedProject} />
+      <BestWorkContent onProjectTap={openProject} />
     ) : (
       <ProjectDetail project={project} />
     );
   } else {
-    content = <ProjectList onProjectTap={setSelectedProject} />;
+    content = <ProjectList onProjectTap={openProject} />;
   }
 
   return (
@@ -597,7 +582,7 @@ export default function AppSheet({ app, onClose, closeRequest = 0 }) {
             <header className={styles.nav}>
               {/* Always a way back on the screen itself: to the list when a project is
                   open inside an app, otherwise home. */}
-              <button type="button" className={styles.back} onClick={() => (selectedProject ? setSelectedProject(null) : close())}>
+              <button type="button" className={styles.back} onClick={() => (selectedProject ? (pushSub ? back() : setSelectedProject(null)) : close())}>
                 <svg width="12" height="20" viewBox="0 0 12 20" fill="none" aria-hidden>
                   <path d="M10 2L2 10l8 8" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>

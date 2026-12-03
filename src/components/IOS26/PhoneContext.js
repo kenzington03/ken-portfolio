@@ -19,6 +19,8 @@ export const PhoneContext = createContext({
   fullscreen: noop,
   isFullscreen: false,
   exit: null,
+  pushSub: null,
+  back: noop,
 });
 
 export const usePhone = () => useContext(PhoneContext);

@@ -22,7 +22,7 @@ const FILES = {
   'about.txt': [
     'Kenneth Nathanael. Designer, Hyderabad, India.',
     '10+ years in brand, campaigns, video and motion, mostly for B2B tech.',
-    'Design Lead at Milestone Technologies; co-founded Tandem Digital before that.',
+    'Design Lead at a global IT services company; co-founded Tandem Digital before that.',
     'Nothing in good design is there by accident.',
   ],
   'contact.txt': [`email     ${EMAIL}`, `linkedin  ${LINKEDIN}`, 'web       kennethnathanael.com'],

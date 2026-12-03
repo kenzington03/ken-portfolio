@@ -58,14 +58,19 @@ function Toggle({ on, onChange, label }) {
 }
 
 export default function SettingsApp() {
-  const { theme, setTheme, showTutorial, wallpaper, setWallpaper, brightness, setBrightness, net, setNet, fullscreen, isFullscreen, exit, toast } = usePhone();
+  const { pushSub, back, theme, setTheme, showTutorial, wallpaper, setWallpaper, brightness, setBrightness, net, setNet, fullscreen, isFullscreen, exit, toast } = usePhone();
   const [stack, setStack] = useState([]);
   const [q, setQ] = useState('');
   const [flags, setFlags] = useState({ notif: true, preview: true, silent: false, haptic: true, dnd: false, work: false, sleep: false, larger: false, bold: false, motion: false, badges: true });
   const bar = useRef(null);
 
-  const push = (id) => setStack((a) => [...a, id]);
-  const pop = () => setStack((a) => a.slice(0, -1));
+  // Each page in is a step of its own: Back (or a swipe from the left edge)
+  // comes back out one page at a time, as in iOS.
+  const push = (id) => {
+    setStack((a) => [...a, id]);
+    pushSub?.(() => setStack((a) => a.slice(0, -1)));
+  };
+  const pop = () => (pushSub ? back() : setStack((a) => a.slice(0, -1)));
   const isOn = (k) => (k in net ? net[k] : flags[k]);
   const flip = (k, v) => (k in net ? setNet({ ...net, [k]: v }) : setFlags((f) => ({ ...f, [k]: v })));
   const demo = (msg) => () => toast(msg);

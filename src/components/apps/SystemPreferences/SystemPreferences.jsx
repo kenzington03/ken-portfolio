@@ -120,7 +120,7 @@ export default function SystemPreferences({ data }) {
               <>
                 <h3>Other Networks</h3>
                 <div className={styles.group}>
-                  {['Milestone-Guest', 'Hyderabad Coffee Co.', 'iPhone (Ken)'].map((n) => (
+                  {['Studio-Guest', 'Hyderabad Coffee Co.', 'iPhone (Ken)'].map((n) => (
                     <Row key={n} label={n}>
                       <span className={styles.lock}>🔒</span>
                     </Row>

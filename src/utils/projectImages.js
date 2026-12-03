@@ -52,7 +52,7 @@ const GALLERY_MANIFEST = {
     'social-posts/social-posts__fluid-social-13-korea-blockchain-banner.png',
     'social-posts/social-posts__fluid-social-14-wide-illustration.png',
   ],
-  '02-milestone': [],
+  '02-studio': [],
   '03-marriott-aloft': [
     'acdc-watercolour.png',
     'aloft-rollup-banner.png',

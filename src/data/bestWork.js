@@ -9,15 +9,15 @@ const P = '/assets/projects/';
 export const BEST_WORK = [
   {
     title: 'Momentum 2026',
-    client: 'Milestone Technologies',
+    client: 'Company kickoff',
     kind: 'Event identity',
     line: 'One heavy line of type and one ribbon of light, carried from the poster to the welcome screens to the wall behind the stage.',
-    projectId: 2,
+    projectId: 11,
     pieces: [
-      { src: `${P}02-milestone/01-momentum-2026/02.jpg`, alt: 'Momentum 2026 poster: "One team. One vision." in heavy white type over a red and pink ribbon of light.' },
-      { src: `${P}02-milestone/01-momentum-2026/01.jpg`, alt: 'Momentum 2026 welcome screen: "Welcome!" in gold italic over a blue ribbon.' },
-      { src: `${P}02-milestone/01-momentum-2026/03.jpg`, alt: 'Momentum 2026 screen: "Welcome to Momentum", 23 to 25 March, Miami, over blue light.' },
-      { src: `${P}02-milestone/01-momentum-2026/cover.jpg`, alt: 'Momentum 2026 step-and-repeat wall: the Milestone and Momentum marks tiled over an orange ribbon.' },
+      { src: `${P}02-studio/01-momentum-2026/02.jpg`, alt: 'Momentum 2026 poster: "One team. One vision." in heavy white type over a red and pink ribbon of light.' },
+      { src: `${P}02-studio/01-momentum-2026/01.jpg`, alt: 'Momentum 2026 welcome screen: "Welcome!" in gold italic over a blue ribbon.' },
+      { src: `${P}02-studio/01-momentum-2026/03.jpg`, alt: 'Momentum 2026 screen: "Welcome to Momentum", 23 to 25 March, Miami, over blue light.' },
+      { src: `${P}02-studio/01-momentum-2026/cover.jpg`, alt: 'Momentum 2026 step-and-repeat wall: the Momentum mark tiled over an orange ribbon.' },
     ],
   },
   {
@@ -56,15 +56,15 @@ export const BEST_WORK = [
     ],
   },
   {
-    title: 'An evening with Milestone',
-    client: 'Milestone Technologies',
+    title: 'An evening with the team',
+    client: 'Client evenings',
     kind: 'Invitations',
     line: 'Invitations that feel like the evening: low light and gold for the whisky, a pink glass for the cocktails, orange for the mixer.',
-    projectId: 2,
+    projectId: 11,
     pieces: [
-      { src: `${P}02-milestone/12-internal-social/01.jpg`, alt: 'Happy Hour invitation in thin gold serif type over a glass of whisky in low light.' },
-      { src: `${P}02-milestone/12-internal-social/02.jpg`, alt: 'Happy Hour invitation: a red cocktail in a coupe on pink, "An exclusive evening with Milestone".' },
-      { src: `${P}02-milestone/13-others/02.jpg`, alt: 'Orange "Save the date" poster in heavy white type for a mixer at The Ferryman.' },
+      { src: `${P}02-studio/12-internal-social/01.jpg`, alt: 'Happy Hour invitation in thin gold serif type over a glass of whisky in low light.' },
+      { src: `${P}02-studio/12-internal-social/02.jpg`, alt: 'Happy Hour invitation: a red cocktail in a coupe on pink, "An exclusive evening".' },
+      { src: `${P}02-studio/13-others/02.jpg`, alt: 'Orange "Save the date" poster in heavy white type for a mixer at The Ferryman.' },
     ],
   },
 ];

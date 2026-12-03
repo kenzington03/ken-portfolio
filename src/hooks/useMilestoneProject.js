@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { loadMilestoneProject } from '../utils/milestoneAssets.js';
 
-export function useMilestoneProject() {
+export function useMilestoneProject(campaignIds) {
+  const key = campaignIds ? campaignIds.join(',') : '';
   const [data, setData] = useState({
     logo: null,
     campaigns: [],
@@ -13,7 +14,7 @@ export function useMilestoneProject() {
     let cancelled = false;
     setLoading(true);
 
-    loadMilestoneProject().then((loaded) => {
+    loadMilestoneProject(key ? key.split(',') : undefined).then((loaded) => {
       if (!cancelled) {
         setData(loaded);
         setLoading(false);
@@ -23,7 +24,7 @@ export function useMilestoneProject() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [key]);
 
   return { ...data, loading };
 }

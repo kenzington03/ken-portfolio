@@ -23,7 +23,7 @@ export const CAREER = [
   { company: 'MiGrocer', when: '2018' },
   { company: 'WebAnatomy', when: '2020' },
   { company: 'Tandem Digital', when: '2020' },
-  { company: 'Milestone Technologies', when: '2023 - now' },
+  { company: 'Global IT services co.', when: '2023 - now' },
 ];
 
 export const STORY = [
@@ -35,7 +35,6 @@ export const STORY = [
 // Real marks only. Ask Ken for Sheraton, Aloft, Tandem, Truearte,
 // Step-Set-Go and Sampoorna files before adding them.
 export const LOGOS = [
-  { name: 'Milestone Technologies', src: '/assets/logos/milestone.png', w: 150 },
   { name: 'Marriott', src: '/assets/logos/marriott.svg', w: 40 },
   { name: 'Fluid AI', src: '/assets/logos/fluid-ai.jpg', w: 90 },
 ];

@@ -37,7 +37,7 @@ export const SKILLS = [
 // two stints in `spans`. LinkedIn also lists
 // freelance work (Shipley India, ParallelReality) that is left out here.
 export const ROLES = [
-  { company: 'Milestone Technologies', role: 'Design Lead', dates: 'Dec 2023 - Present', from: 2023.92, to: null },
+  { company: 'Global IT services company', role: 'Design Lead', dates: 'Dec 2023 - Present', from: 2023.92, to: null },
   // (`clients`, brands done there, would show under a role on the timeline.)
   { company: 'Tandem Digital', role: 'Lead Graphic & UI Designer', dates: 'Jul 2020 - Sep 2023', from: 2020.5, to: 2023.75 },
   { company: 'WebAnatomy', role: 'Visual Designer', dates: 'Jan 2020 - Jun 2020', from: 2020.0, to: 2020.5 },
@@ -47,10 +47,9 @@ export const ROLES = [
   { company: 'DreamWorks Dedicated Unit', role: 'Artist Model', dates: 'Aug 2015 - Feb 2016', from: 2015.58, to: 2016.17, internship: true },
 ];
 
-export const NOW = 'Now: Design Lead at Milestone Technologies. Learning R3F, shipping motion.';
+export const NOW = 'Now: Design Lead at a global IT services company. Learning R3F, shipping motion.';
 
 export const CLIENTS = [
-  'Milestone Technologies',
   'Marriott · Sheraton · Aloft',
   'Fluid AI',
   'Tandem Digital',

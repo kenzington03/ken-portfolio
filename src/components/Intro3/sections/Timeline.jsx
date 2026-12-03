@@ -9,7 +9,7 @@ import styles from '../Intro3.module.css';
 
 const START = 2015;
 const NOW_YEAR = 2026.75; // where the "Now" tick sits
-const FOCUS_END = 2025.3; // scroll ends with the Milestone card in focus
+const FOCUS_END = 2025.3; // scroll ends with the current role's card in focus
 const YEARS = Array.from({ length: Math.floor(NOW_YEAR) - START + 1 }, (_, i) => START + i);
 const CHRONO = [...ROLES].reverse(); // oldest first
 const endOf = (r) => (r.to === null ? NOW_YEAR : r.to);

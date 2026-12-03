@@ -35,7 +35,7 @@ const APPS = {
         layers: [
           { name: 'Date lockup', kind: 'text', text: 'ONE TEAM. ONE VISION.', style: { left: '50%', top: '80%', transform: 'translateX(-50%)', fontSize: '2.6cqw', color: '#fff', letterSpacing: '0.2em' } },
           { name: 'Light streaks', kind: 'fill', style: { inset: 0, background: 'linear-gradient(115deg, transparent 40%, rgb(255 255 255 / 0.18) 50%, transparent 60%)', mixBlendMode: 'screen' } },
-          { name: 'Key art', kind: 'image', src: `${P}/02-milestone/01-momentum-2026/01.jpg`, style: { inset: 0, width: '100%', height: '100%', objectFit: 'cover' } },
+          { name: 'Key art', kind: 'image', src: `${P}/02-studio/01-momentum-2026/01.jpg`, style: { inset: 0, width: '100%', height: '100%', objectFit: 'cover' } },
           { name: 'Background', kind: 'fill', locked: true, style: { inset: 0, background: '#05060c' } },
         ],
       },

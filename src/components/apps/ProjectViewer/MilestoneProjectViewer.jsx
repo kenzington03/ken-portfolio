@@ -3,7 +3,6 @@ import { getNextProject } from '../../../data/projects.js';
 import { getTagLabel } from '../../../data/tags.js';
 import {
   getMilestoneNavSections,
-  MILESTONE_OVERVIEW,
   MILESTONE_VIDEO_REEL,
 } from '../../../data/milestoneCampaigns.js';
 import { getOriginFromEvent } from '../../../utils/animationOrigin.js';
@@ -51,14 +50,14 @@ function VideoReelSection({ groups }) {
 
 export default function MilestoneProjectViewer({ project }) {
   const { openProject } = useOS();
-  const { logo, campaigns, videoReelGroups, loading } = useMilestoneProject();
+  const { logo, campaigns, videoReelGroups, loading } = useMilestoneProject(project.campaignIds);
   const scrollRef = useRef(null);
 
   const nextProject = getNextProject(project.id);
 
   const navSections = useMemo(
-    () => getMilestoneNavSections(campaigns, videoReelGroups),
-    [campaigns, videoReelGroups]
+    () => getMilestoneNavSections(campaigns, project.reel ? videoReelGroups : []),
+    [campaigns, videoReelGroups, project.reel]
   );
 
   const momentum = campaigns.find((c) => c.id === '01-momentum-2026');
@@ -74,7 +73,7 @@ export default function MilestoneProjectViewer({ project }) {
         <header className={styles.stickyHeader}>
           <div className={styles.headerTop}>
             {logo && (
-              <img src={logo} alt="Milestone Technologies" className={styles.logoBadge} />
+              <img src={logo} alt="" className={styles.logoBadge} />
             )}
             <div className={styles.headerText}>
               <h1 className={styles.title}>{project.name}</h1>
@@ -95,14 +94,14 @@ export default function MilestoneProjectViewer({ project }) {
 
         <div className={styles.content}>
           <section id="overview" className={styles.overview}>
-            <p className={styles.overviewText}>{MILESTONE_OVERVIEW}</p>
+            <p className={styles.overviewText}>{project.description}</p>
           </section>
 
           {loading && <p className={styles.loading}>Loading campaigns…</p>}
 
           {!loading && momentum && <CampaignSection campaign={momentum} />}
 
-          {!loading && <VideoReelSection groups={videoReelGroups} />}
+          {!loading && project.reel && <VideoReelSection groups={videoReelGroups} />}
 
           {!loading &&
             otherCampaigns.map((campaign) => (

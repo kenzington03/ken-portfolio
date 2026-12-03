@@ -1,13 +1,16 @@
 # Kenneth Nathanael
 
-> Designer in Hyderabad, India (open to remote and relocation), with 10+ years in brands, campaigns, video and web. Design Lead at Milestone Technologies. Open to roles and freelance.
+> Designer in Hyderabad, India (open to remote and relocation), with 10+ years in brands, campaigns, video and web. Design Lead at a global IT services company. Open to roles and freelance.
 
 The site is built as a macOS-style desktop (best on a laptop); phones get a one-page version. Every project also has a plain page at /work/<slug>.
 
 ## Work
 
 - [Best Work](https://kennethnathanael.com/work/best-work): the pieces to see first, picked from every project
-- [Milestone Technologies](https://kennethnathanael.com/work/milestone): brand rollout and campaigns as Design Lead of the in-house creative studio
+- [Brand Work](https://kennethnathanael.com/work/brand-work): a brand rollout across offices, stationery and partner lockups
+- [Creative Work](https://kennethnathanael.com/work/creative-work): an event identity, opening films and invitations
+- [Ad Campaigns](https://kennethnathanael.com/work/ad-campaigns): paid campaigns for cloud, workplace and AI services
+- [Social Campaigns](https://kennethnathanael.com/work/social-campaigns): social campaigns around partner events
 - [Fluid AI](https://kennethnathanael.com/work/fluid-ai): brand identity, UI and merchandise for a Web3 liquidity platform
 - [Marriott Hotels](https://kennethnathanael.com/work/marriott): artwork and environmental graphics for Marriott, Sheraton and Aloft
 - [LeBron James](https://kennethnathanael.com/work/lebron-nike): a personal concept for an athlete-led product page (not affiliated with Nike)

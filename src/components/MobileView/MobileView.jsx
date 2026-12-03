@@ -42,7 +42,7 @@ export default function MobileView() {
       <section className={styles.about}>
         <h2 className={styles.sectionTitle}>About</h2>
         <p className={styles.aboutText}>
-          Design Lead at Milestone Technologies. 10 years designing brands, campaigns,
+          Design Lead at a global IT services company. 10 years designing brands, campaigns,
           interfaces, and motion. Based in Hyderabad, India.
         </p>
         <div className={styles.skills}>

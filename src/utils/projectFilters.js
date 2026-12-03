@@ -1,10 +1,10 @@
 import { MILESTONE_CAMPAIGNS } from '../data/milestoneCampaigns.js';
 
-/** All tags associated with a project (project-level + section-level for Milestone). */
+/** All tags associated with a project (project-level + section-level for the studio projects). */
 export function getProjectAllTags(project) {
   const tags = new Set(project.tags ?? []);
-  if (project.slug === 'milestone') {
-    MILESTONE_CAMPAIGNS.forEach((section) => {
+  if (project.campaignIds) {
+    MILESTONE_CAMPAIGNS.filter((c) => project.campaignIds.includes(c.id)).forEach((section) => {
       (section.tags ?? []).forEach((t) => tags.add(t));
     });
   }

@@ -41,7 +41,7 @@ function Work({ project }) {
     return <BestWorkViewer project={project} />;
   }
 
-  if (project.folder === '02-milestone') {
+  if (project.campaignIds) {
     return <MilestoneProjectViewer project={project} />;
   }
 

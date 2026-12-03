@@ -4,9 +4,9 @@
 // up. Keyed by the project's folder (src/data/projects.js).
 
 export const CASE_STUDIES = {
-  '02-milestone': {
+  '02-studio-brand': {
     brief:
-      'Milestone had just rebranded. Every global team needed to use the new guidelines, and marketing wanted its design done in-house.',
+      'The company had just rebranded. Every global team needed to use the new guidelines, and marketing wanted its design done in-house.',
     role: 'Design Lead, Creative Studio. Brand custodian for the company.',
     lead: [
       'Helped build the in-house creative studio inside marketing',
@@ -27,7 +27,7 @@ export const CASE_STUDIES = {
       { value: 'CRO', label: 'Certificate of Appreciation for SKO25' },
     ],
     // From the kudos he was sent (public/assets/projects/10-kudos).
-    quote: { text: 'Kenneth is our superhero. He stayed up and took this to the finish line.', name: 'Nicole Bailey', role: 'Senior Marketing Manager, Milestone Technologies' },
+    quote: { text: 'Kenneth is our superhero. He stayed up and took this to the finish line.', name: 'Nicole Bailey', role: 'Senior Marketing Manager' },
   },
   '01-fluidai': {
     brief:

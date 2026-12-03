@@ -300,7 +300,7 @@ export default function Intro2({ mode = 'open', active = true, onReachScreen, on
           {heroIn && (
             <div className={styles.copy}>
               <motion.p className={styles.eyebrow} {...rise(0, reduced)}>
-                Design Lead at Milestone Technologies
+                Design Lead at a global IT services company
               </motion.p>
               <HeroName reduced={reduced} />
               <motion.p className={styles.oneLiner} {...rise(0.55, reduced)}>

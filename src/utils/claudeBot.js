@@ -198,7 +198,7 @@ const BASICS = {
   years: "10+ years, since 2015: brand, campaigns, video, motion and events.",
   languages: "He works in English.",
   remote: "Yes. He's based in Hyderabad and open to remote work and relocation.",
-  title: "Design Lead at Milestone Technologies, where he runs the in-house creative studio.",
+  title: "Design Lead at a global IT services company, where he runs the in-house creative studio.",
 };
 
 const ABOUT = {
@@ -283,7 +283,7 @@ const RULES = [
   },
   { keywords: ['hire', 'opportunity', 'available', 'looking for a role', 'open to', 'creative director'], response: ABOUT.hire },
   { keywords: ['freelance', 'client'], response: ABOUT.freelance },
-  { keywords: ['milestone', 'current role', 'day to day'], response: ABOUT.role },
+  { keywords: ['current role', 'day to day'], response: ABOUT.role },
   { keywords: ['experience', 'career', 'background', 'history', 'worked'], response: ABOUT.career },
   { keywords: ['tool', 'software', 'stack'], response: ABOUT.tools },
   { keywords: ['skill', 'strength', 'good at'], response: ABOUT.strengths },
