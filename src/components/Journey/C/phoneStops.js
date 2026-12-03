@@ -3,8 +3,8 @@
 import { deviceFit } from '../../IOS26/geometry.js';
 
 // Where the journey rests: the phone is up, its back to us, the logo on it.
-export const PHONE_STOPS = [0.4];
-export const LOGO_VH = 0.125; // the Apple logo's height, a share of the viewport
+export const PHONE_STOPS = [0.47];
+export const LOGO_VH = 0.12; // the Apple logo's height, a share of the viewport
 export const LOGO_AT = 0.63; // where Apple puts it on the back, a share of the phone's heightn the back, a share of the phone's height
 
 /** Where the journey's Apple logo rests: the middle of the phone's back. */

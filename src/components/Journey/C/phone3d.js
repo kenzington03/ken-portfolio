@@ -51,12 +51,28 @@ export function createPhone3D(canvas) {
   scene.add(phone);
   phone.visible = false;
 
+  // The model has its own logo pressed into the back glass. The back must be
+  // blank until ours is placed, so a patch of the same glass covers it.
+  const patch = new THREE.Mesh(new THREE.PlaneGeometry(0.024, 0.03));
+  patch.rotation.y = Math.PI;
+  patch.position.set(0, -0.0224, MODEL.back - 0.00003);
+
   // The logo on the back, in polished metal.
-  const logoMat = new THREE.MeshStandardMaterial({ color: 0x8d9098, metalness: 1, roughness: 0.14, transparent: true, opacity: 0, side: THREE.DoubleSide });
+  // Unlit, shaded like the flat chrome logo that presses into it, so nothing
+  // changes colour at the hand-over.
+  const logoMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0, side: THREE.DoubleSide });
   const shapes = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${APPLE_PATH}"/></svg>`).paths.flatMap((p) => SVGLoader.createShapes(p));
   const logoGeo = new THREE.ShapeGeometry(shapes, 24);
   logoGeo.translate(-(APPLE_BOX.x + APPLE_BOX.w / 2), -(APPLE_BOX.y + APPLE_BOX.h / 2), 0);
   logoGeo.rotateX(Math.PI); // SVG's y runs down
+  const top = new THREE.Color(0xdcdee1);
+  const foot = new THREE.Color(0x8b8e94);
+  const pos = logoGeo.attributes.position;
+  const shade = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i += 1) {
+    foot.clone().lerp(top, pos.getY(i) / APPLE_BOX.h + 0.5).toArray(shade, i * 3);
+  }
+  logoGeo.setAttribute('color', new THREE.BufferAttribute(shade, 3));
   const logo = new THREE.Mesh(logoGeo, logoMat);
   logo.rotation.y = Math.PI; // reads from behind
   phone.add(logo);
@@ -73,9 +89,13 @@ export function createPhone3D(canvas) {
     body.scale.set(sx, sy, sx);
     const depth = (MODEL.front - MODEL.back) * sx;
     body.position.z = -(MODEL.front * sx) + depth / 2; // the group turns about the phone's middle
-    const s = (vh * LOGO_VH) / APPLE_BOX.h;
+    // It sits a phone's depth behind the screen plane, so it is drawn that much
+    // larger and further out, to lie exactly under the flat chrome logo.
+    const near = (D + depth) / D;
+    const s = ((vh * LOGO_VH) / APPLE_BOX.h) * near;
     logo.scale.setScalar(s);
-    logo.position.set(0, (0.5 - LOGO_AT) * BODY_H * k, -depth / 2 - 0.6);
+    const cy = fit.top + fit.h * LOGO_AT;
+    logo.position.set(0, ((vh / 2 - cy) * near - (vh / 2 - (fit.top + fit.h / 2))), -depth / 2 - 1);
     phone.userData = { depth, x: fit.left + fit.w / 2 - vw / 2, y: vh / 2 - (fit.top + fit.h / 2) };
   };
 
@@ -108,7 +128,10 @@ export function createPhone3D(canvas) {
       o.material.envMap = env.texture;
       o.material.envMapIntensity = 0.12;
     });
-    body.add(gltf.scene);
+    gltf.scene.traverse((o) => {
+      if (o.isMesh && o.material.name === 'Frosted Glass') patch.material = o.material;
+    });
+    body.add(gltf.scene, patch);
     ready = true;
   });
 

@@ -644,6 +644,23 @@ export default function IOS26Phone({
       </PhoneContext.Provider>
       </MotionConfig>
 
+      {/* The way back to the story, always in sight on the lock and home screens. */}
+      {device && onExit && !inert && !appVisible && !layerOpen && !under && (
+        <button
+          type="button"
+          onClick={onExit}
+          onPointerDown={(e) => e.stopPropagation()}
+          style={{
+            position: 'absolute', left: '50%', transform: 'translateX(-50%)', bottom: unlocked ? 128 : 56, zIndex: 40,
+            height: 44, padding: '0 18px', borderRadius: 22, border: '0.5px solid rgba(255,255,255,0.35)',
+            background: 'rgba(20,20,24,0.5)', backdropFilter: 'blur(18px) saturate(1.6)', WebkitBackdropFilter: 'blur(18px) saturate(1.6)',
+            color: '#fff', font: '600 15px/1 -apple-system, system-ui, sans-serif', whiteSpace: 'nowrap', cursor: 'pointer',
+          }}
+        >
+          ↑ Back to the story
+        </button>
+      )}
+
       {/* the edges: bottom (the Home indicator) and left (back) */}
       {!inert && (
         <>

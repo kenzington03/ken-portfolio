@@ -76,6 +76,14 @@ function PhoneFlow() {
     setScreen('lock');
     setPhase('intro');
   }, []);
+  // The browser's own Back (or Safari's edge swipe) also leaves the phone for
+  // the story, instead of leaving the site.
+  useEffect(() => {
+    if (phase !== 'phone') return undefined;
+    if (!window.history.state?.kenPhone) window.history.pushState({ kenPhone: true }, '');
+    window.addEventListener('popstate', replay);
+    return () => window.removeEventListener('popstate', replay);
+  }, [phase, replay]);
   // One boundary for the story and the phone (see toPhone). The phone's room colour
   // (ROOM in IOS26/geometry.js) if it is ever the first thing loading.
   const fallback = <div style={{ minHeight: '100svh', background: phase === 'phone' ? '#08080a' : '#ededea' }} />;

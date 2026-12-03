@@ -22,12 +22,17 @@ const within = (v, [a, b]) => clamp01((v - a) / (b - a));
 const inOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const outCubic = (t) => 1 - (1 - t) ** 3;
 
-const RISE = [0.02, 0.32]; // comes up from below, revolving once, and stops back to us
-const LAND = [0.34, 0.4]; // the chrome logo settles into the back (it hands over to the back's own)
-const TURN = [0.46, 0.76]; // the half-turn to the screen
-const SWAP = [0.748, 0.76]; // facing us: the flat phone takes its place
-const WAKE = [0.76, 0.795]; // the screen lights
-const HANDOFF = 0.8; // the live phone takes over
+// Frame by frame: the chrome logo waits alone. The phone comes up flat, back
+// first and BLANK, to meet it. The logo presses into the glass and is part of
+// the phone from then on. Only then does the phone turn over.
+const RISE = [0.02, 0.34]; // straight up, no turning
+const STAMP = [0.355, 0.395]; // the logo on the back appears, under the chrome one
+const PRESS = [0.36, 0.45]; // the phone gives a little as the logo goes in
+const SWAY = [0.45, 0.5]; // then it tips, to show its depth (logo and all)
+const TURN = [0.52, 0.78]; // the half-turn to the screen
+const SWAP = [0.768, 0.78]; // facing us: the flat phone takes its place
+const WAKE = [0.78, 0.815]; // the screen lights
+const HANDOFF = 0.82; // the live phone takes over
 
 
 export default function PhoneEnding({ onReach, innerRef, progressOut }) {
@@ -62,31 +67,26 @@ export default function PhoneEnding({ onReach, innerRef, progressOut }) {
     three.current?.resize(g);
   }, [g]);
 
-  // Up from below, revolving, its back to us; the logo lands; it idles with a
-  // slow sway so you see its depth; then it turns over to the screen.
-  const amp = useRef(0);
   useAnimationFrame((time) => {
     const phone = three.current;
     const v = q.get();
     if (!phone?.ready || v <= 0.001 || v > SWAP[1] + 0.01) return;
-    const idle = v >= LAND[1] - 0.015 && v < TURN[1] ? 1 : 0;
-    amp.current += (idle - amp.current) * 0.04;
     const rise = outCubic(within(v, RISE));
     const turn = inOut(within(v, TURN));
-    const w = amp.current * (1 - turn);
-    const t = time / 1000;
     const arc = Math.sin(Math.PI * turn);
+    const w = within(v, SWAY) * (1 - turn);
+    const t = time / 1000;
     phone.render({
-      yaw: Math.PI * (1 - turn) + Math.PI * 2 * (1 - rise) + 0.42 * Math.sin(t * 0.9) * w,
-      pitch: -0.14 * arc + 0.08 * Math.sin(t * 0.7 + 1) * w - 0.22 * (1 - rise),
-      rise: (1 - rise) * g.vh * 0.6,
-      lift: arc * 0.05,
-      logoOp: within(v, LAND),
+      yaw: Math.PI * (1 - turn) + 0.22 * Math.sin(t * 0.9) * w,
+      pitch: -0.12 * arc + 0.04 * Math.sin(t * 0.7 + 1) * w,
+      rise: (1 - rise) * g.vh,
+      lift: arc * 0.05 - 0.025 * Math.sin(Math.PI * within(v, PRESS)),
+      logoOp: within(v, STAMP),
     });
   });
 
   const frontOp = useTransform(q, (v) => (flat ? within(v, RISE) : within(v, SWAP)));
-  const canvasOp = useTransform(q, (v) => within(v, [0, 0.08]) * (v > SWAP[1] ? 0 : 1));
+  const canvasOp = useTransform(q, (v) => (v > 0.005 && v <= SWAP[1] ? 1 : 0));
   const glow = useTransform(q, (v) => within(v, [0.02, 0.3]));
   // The screen stays dark until the turn is nearly done, then lights.
   const bootOpacity = useTransform(q, (v) => 1 - inOut(within(v, WAKE)));
