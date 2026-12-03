@@ -1,0 +1,3 @@
+iphone17pro.glb is public/models/scene.glb from github.com/Danielroxs/Iphone17proMax
+(fetched 2026-12-03). The repository states no licence or original author.
+Chosen knowingly by the site owner. Replace it if the author asks.

@@ -18,48 +18,22 @@
   overflow: hidden;
 }
 
-/* The phone: the Figma kit's iPhone 17 Pro bezel around a still copy of the
-   real lock screen (IOS26Phone, drawn at this size). */
+/* The 3D phone fills the stage; the flat one (Figma bezel + lock screen) takes
+   over once it faces us, in exactly the same place. */
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 .device {
   position: absolute;
   left: var(--left);
   top: var(--top);
   width: var(--w);
   height: var(--h);
-  transform-origin: 50% 50%;
-  transform-style: preserve-3d;
 }
 
-/* The two faces of the phone: the screen, and the back (turned half a turn, so
-   when the phone is turned over, the back is what we see first). */
-.front,
-.back {
-  position: absolute;
-  inset: 0;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-.back {
-  transform: translateZ(calc(var(--w) * -0.05)) rotateY(180deg);
-  overflow: hidden;
-  border-radius: calc(68px * var(--k));
-}
-/* the thickness: layers of the body's outline, stacked in depth */
-.slab {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  pointer-events: none;
-}
-.slab i {
-  position: absolute;
-  border-radius: calc(68px * var(--k));
-}
-.slab b {
-  position: absolute;
-  border-radius: calc(3px * var(--k));
-  background: linear-gradient(90deg, #3b3d43, #8a8d95 50%, #3b3d43);
-}
 /* a pool of light behind the phone, so a black phone still reads on a black room */
 .glow {
   position: absolute;
@@ -67,37 +41,6 @@
   background: radial-gradient(ellipse 55% 42% at 50% 46%, rgba(120, 130, 150, 0.16), transparent 70%);
   pointer-events: none;
 }
-/* a soft light that slides across the glass as the phone turns */
-.sheen {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -40%;
-  width: 60%;
-  background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, 0.16) 50%, transparent 100%);
-  mix-blend-mode: screen;
-  pointer-events: none;
-}
-.backLogo {
-  position: absolute;
-  left: 50%;
-  width: auto;
-  transform: translate(-50%, -50%);
-}
-
-/* The phone's shadow: a box behind it, not a `filter` (Safari drops every
-   backdrop-filter inside a filtered element). */
-.shadow {
-  position: absolute;
-  left: 3%;
-  top: 2%;
-  width: 94%;
-  height: 96%;
-  border-radius: calc(58px * var(--k));
-  box-shadow: 0 30px 50px rgba(0, 0, 0, 0.6);
-  pointer-events: none;
-}
-
 /* The phone before it wakes: the display, black. */
 .boot {
   position: absolute;
