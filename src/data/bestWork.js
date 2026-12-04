@@ -8,6 +8,19 @@ const P = '/assets/projects/';
 
 export const BEST_WORK = [
   {
+    title: 'Gradient Club',
+    client: 'Personal project',
+    kind: 'Poster series',
+    line: 'Six posters, six ways to use a gradient: mesh, chrome, riso, aura, stripes and synthwave.',
+    projectId: 14,
+    pieces: [
+      { src: `${P}11-gradient-club/02.jpg`, alt: 'Chrome Dreams poster: liquid chrome type inside a holographic ring on black.' },
+      { src: `${P}11-gradient-club/01.jpg`, alt: 'Soft Power poster: a tall italic serif over a grainy peach, lilac and blue mesh gradient.' },
+      { src: `${P}11-gradient-club/06.jpg`, alt: 'HYD After Dark poster: neon type over a striped synthwave sun and a pink grid.' },
+      { src: `${P}11-gradient-club/03.jpg`, alt: 'Riso Club poster: heavy type in pink over blue, on a halftone of dots.' },
+    ],
+  },
+  {
     title: 'Momentum 2026',
     client: 'Company kickoff',
     kind: 'Event identity',

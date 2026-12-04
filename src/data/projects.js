@@ -27,11 +27,45 @@ export const projects = [
     client: 'Picked from every project',
     year: '2026',
     folder: '00-best-work',
-    logo: '/assets/projects/02-studio/01-momentum-2026/02.jpg',
-    cover: '/assets/projects/02-studio/01-momentum-2026/02.jpg',
+    logo: '/assets/projects/11-gradient-club/02.jpg',
+    cover: '/assets/projects/11-gradient-club/02.jpg',
     tags: ['branding', 'campaign', 'print', 'illustration'],
-    description: 'Five ideas I would show you first: an event identity, an illustration system, a series for Aloft, a poster and a set of invitations. Each one opens the project it comes from.',
+    description: 'Six ideas I would show you first: a poster series in gradients, an event identity, an illustration system, a series for Aloft, a poster and a set of invitations. Each one opens the project it comes from.',
     dateModified: '2026-11-11',
+  },
+  // The fun side (Dec 2026: the work read as too corporate): the site
+  // itself, and a poster series in gradients. Both self-initiated.
+  {
+    id: 15,
+    slug: 'kens-os',
+    short: "Ken's OS", // its label as an app on the phone
+    name: "Ken's OS",
+    category: 'Website + Interaction Design',
+    client: 'Personal project',
+    year: '2026',
+    folder: '12-kens-os',
+    logo: '/assets/projects/12-kens-os/cover.jpg',
+    cover: '/assets/projects/12-kens-os/cover.jpg',
+    tags: ['ui-ux', 'motion', 'illustration'],
+    description:
+      'This website. A portfolio you play with: a poster that turns into a story, a 3D MacBook that opens into a working desktop, an iPhone on phones, and Toothless, a painted cat who wanders over the windows.',
+    dateModified: '2026-12-04',
+  },
+  {
+    id: 14,
+    slug: 'gradient-club',
+    short: 'Gradients', // its label as an app on the phone
+    name: 'Gradient Club',
+    category: 'Poster Series',
+    client: 'Personal project',
+    year: '2026',
+    folder: '11-gradient-club',
+    logo: '/assets/projects/11-gradient-club/cover.jpg',
+    cover: '/assets/projects/11-gradient-club/cover.jpg',
+    tags: ['illustration', 'print'],
+    description:
+      'Six posters, one rule: each is a different way to use a gradient. A soft mesh, liquid chrome, two-ink riso, an aura, loud stripes, and a Hyderabad sunset in synthwave.',
+    dateModified: '2026-12-04',
   },
   {
     id: 1,

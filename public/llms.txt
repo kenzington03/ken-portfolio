@@ -7,6 +7,8 @@ The site is built as a macOS-style desktop (best on a laptop); phones get a one-
 ## Work
 
 - [Best Work](https://kennethnathanael.com/work/best-work): the pieces to see first, picked from every project
+- [Ken's OS](https://kennethnathanael.com/work/kens-os): this website, a portfolio built as a working macOS desktop and an iOS iPhone
+- [Gradient Club](https://kennethnathanael.com/work/gradient-club): a poster series, six ways to use a gradient
 - [In-house Studio](https://kennethnathanael.com/work/studio): brand rollout, event identities and films, paid campaigns and social for a global IT services company
 - [Fluid AI](https://kennethnathanael.com/work/fluid-ai): brand identity, UI and merchandise for a Web3 liquidity platform
 - [Marriott Hotels](https://kennethnathanael.com/work/marriott): artwork and environmental graphics for Marriott, Sheraton and Aloft

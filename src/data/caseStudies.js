@@ -50,6 +50,31 @@ export const CASE_STUDIES = {
     role: 'Designer: artwork and environmental branding.',
     did: ['Artwork for the properties', 'Environmental graphics and supporting print'],
   },
+  '11-gradient-club': {
+    brief: 'A self-set brief, to play: six posters, and each one has to use a gradient a different way.',
+    role: 'Concept, type and colour, on my own.',
+    did: [
+      'Soft Power: a grainy mesh of peach, lilac and sky behind a tall italic serif',
+      'Chrome Dreams: Y2K liquid metal type inside a holographic ring',
+      'Riso Club: two inks, pink over blue, printed a little off register',
+      'Breathe: an aura that glows like a breathing exercise',
+      'Loud Hours Only: acid stripes run through a violet to orange sunset',
+      'HYD After Dark: Hyderabad at night, in synthwave',
+    ],
+    results: [{ value: '6', label: 'posters, six styles' }],
+  },
+  '12-kens-os': {
+    brief: 'A portfolio people remember: one you play with, not one you scroll past.',
+    role: 'Design, motion and build, on my own.',
+    did: [
+      'A poster that becomes a story: my name inks in, then flies into the hero',
+      'A 3D MacBook you scroll, click or pull open, into a working macOS desktop',
+      'Hello on black, then Welcome to Ken’s OS, as a real Mac does it',
+      'An iOS 26 iPhone on phones: Today view, the work, apps and the App Library',
+      'Toothless, a painted cat who walks, sleeps and chases butterflies over the windows',
+    ],
+    results: [{ value: '2', label: 'whole operating systems, one portfolio' }],
+  },
   '04-lebron-nike': {
     brief:
       'A personal project, not client work and not affiliated with Nike: what if the Nike app and site were built around one athlete’s story?',
