@@ -1,4 +1,4 @@
-/* Starts identical to the 3D screen (plain white), writes "hello" in colour,
+/* Starts identical to the 3D screen (plain black), writes "hello" in colour,
    clears to the wallpaper for the title, then lifts away into the desktop
    that is already mounted underneath (it shows through as the wallpaper
    dissolves). */
@@ -46,7 +46,7 @@
 .white {
   position: absolute;
   inset: 0;
-  background: #fff;
+  background: #000;
   transition: opacity 900ms cubic-bezier(0.32, 0.72, 0, 1) 120ms;
 }
 
@@ -150,7 +150,7 @@
   margin: 0;
   transform: translateX(-50%);
   font: 500 13px/1 -apple-system, system-ui, sans-serif;
-  color: rgba(40, 40, 46, 0.55);
+  color: rgba(255, 255, 255, 0.5);
   pointer-events: none;
   animation: skipHintIn 500ms 1.4s both;
 }

@@ -96,6 +96,7 @@ function LogoAnchor({ logoRef, poses }) {
       ex: [(xx - cx) / D, (xy - cy) / D],
       ez: [(zx - cx) / D, (zy - cy) / D],
       lidW: box.max.x - box.min.x,
+      lidD: box.max.z - box.min.z,
     };
   });
   return null;

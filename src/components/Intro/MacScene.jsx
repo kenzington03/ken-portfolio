@@ -26,7 +26,7 @@ function lerp(a, b, t) {
 
 /**
  * The screen's art as a texture, the exact pixels the DOM welcome paints:
- * the plain white the screen wakes to ("hello" is written on it by the
+ * the plain black the screen wakes to ("hello" is written on it by the
  * welcome screen, once the camera is in).
  * `null` while loading, `false` if the art failed (the scene carries on bare).
  */

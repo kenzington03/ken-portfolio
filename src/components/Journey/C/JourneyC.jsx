@@ -2511,6 +2511,79 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
     sayT.set(smooth01(within(p, SAY_ON_MAC)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // The closed Mac opens three ways: a scroll (the deck's own stop), a click
+  // on it, or taking the lid and pulling it up (the lid follows the pointer;
+  // let go past a quarter of the way and it carries on open, short of that
+  // it settles back shut).
+  useEffect(() => {
+    if (phone || !use3D || !active) return undefined;
+    const LID_FROM = REVEAL_END;
+    const LID_TO = MAC_BEATS.lid[1] - 0.04;
+    const atClosedMac = () => revealedRef.current && macP.current < MAC_BEATS.lid[0] && !closingRef.current && !editingRef.current;
+    // Over the laptop? (Its lid, seen from above, round the logo.)
+    const onLaptop = (x, y) => {
+      const l = logoRef.current;
+      if (!l || !(l.lidW > 0)) return false;
+      const wpx = Math.hypot(l.ex[0], l.ex[1]) * l.lidW;
+      const dpx = Math.hypot(l.ez[0], l.ez[1]) * (l.lidD > 0 ? l.lidD : l.lidW * 0.7);
+      return Math.abs(x - l.x) < wpx * 0.58 && Math.abs(y - l.y) < dpx * 0.62 + 24;
+    };
+    const skip = (t) => t?.closest?.('button, a, input, textarea, [role="button"], [role="dialog"]');
+    let drag = null; // { y0, f, moved, id }
+    let cursor = '';
+    const setCursor = (c) => {
+      if (c === cursor) return;
+      cursor = c;
+      document.documentElement.style.cursor = c;
+    };
+    const hover = (e) => {
+      if (drag) return;
+      setCursor(e.pointerType === 'mouse' && atClosedMac() && !skip(e.target) && onLaptop(e.clientX, e.clientY) ? 'grab' : '');
+    };
+    const down = (e) => {
+      if (e.button !== 0 || !atClosedMac() || skip(e.target) || !onLaptop(e.clientX, e.clientY)) return;
+      if (e.pointerType === 'mouse') e.preventDefault();
+      drag = { y0: e.clientY, f: 0, moved: false, id: e.pointerId };
+      setCursor('grabbing');
+    };
+    const move = (e) => {
+      hover(e);
+      if (!drag || e.pointerId !== drag.id) return;
+      const up = drag.y0 - e.clientY;
+      if (!drag.moved && Math.abs(up) < 8) return;
+      drag.moved = true;
+      if (e.cancelable) e.preventDefault();
+      drag.f = Math.max(0, Math.min(1, up / (window.innerHeight * 0.4)));
+      window.scrollTo(0, Math.round(runY(LID_FROM + (LID_TO - LID_FROM) * drag.f)));
+    };
+    const end = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const { moved, f } = drag;
+      drag = null;
+      setCursor('');
+      if (!moved || f > 0.25) openMac();
+      else window.scrollTo({ top: Math.round(runY(LID_FROM)), behavior: 'smooth' });
+    };
+    const cancel = () => {
+      if (!drag) return;
+      drag = null;
+      setCursor('');
+      window.scrollTo({ top: Math.round(runY(LID_FROM)), behavior: 'smooth' });
+    };
+    window.addEventListener('pointermove', move, { passive: false });
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointerup', end, true);
+    window.addEventListener('pointercancel', cancel, true);
+    return () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointerup', end, true);
+      window.removeEventListener('pointercancel', cancel, true);
+      document.documentElement.style.cursor = '';
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phone, use3D, active, openMac, runY]);
+
   const macIntro = (
     <div ref={introOuterRef} className={styles.storyOuter}>
       <div className={styles.storyLineWrap}>

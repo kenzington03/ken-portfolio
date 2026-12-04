@@ -13,7 +13,7 @@ import {
 } from './screenArt.js';
 import styles from './WelcomeScreen.module.css';
 
-// From the dive: the white screen (as the 3D screen left it), "hello" writes
+// From the dive: the black screen (as the 3D screen left it), "hello" writes
 // itself across it in colour, then the white clears to the wallpaper, the
 // title writes in, holds, and lifts away into the desktop.
 const WRITE_FROM = 250; // the pen starts
