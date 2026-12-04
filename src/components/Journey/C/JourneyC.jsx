@@ -147,18 +147,89 @@ function useAssetProgress(enabled, withModel) {
   return p;
 }
 
-function Loader({ reduced, onDone, withModel }) {
+// KEN's flight into the hero's name, once the ink is full.
+const FLY_MS = 1150;
+const FLY_EASE = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+function Loader({ reduced, onDone, withModel, kenSpot, onLanded, onGone }) {
   const real = useAssetProgress(true, withModel);
   const [shown, setShown] = useState(0);
-  const [out, setOut] = useState(false);
+  // null (loading) | 'fly' (KEN on its way into the name) | 'land' (handing over) | 'out' (fading away)
+  const [stage, setStage] = useState(null);
   const realRef = useRef(0);
   realRef.current = real;
+  const nameRef = useRef(null);
+  const inkRef = useRef(null);
 
   useEffect(() => {
     const t0 = performance.now();
     let raf = 0;
     let closing = false;
     let disp = 0;
+    const timers = [];
+    const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+    // The old way out (reduced motion, or no name to fly to): a fade.
+    const fadeOut = () => {
+      setStage('out');
+      later(onDone, reduced ? 80 : 560);
+      later(() => {
+        onLanded?.();
+        onGone?.();
+      }, reduced ? 200 : 620);
+    };
+    const fly = () => {
+      const el = nameRef.current;
+      if (!el || !kenSpot) {
+        fadeOut();
+        return;
+      }
+      // The hero starts under it; the loader's paper melts away around KEN.
+      onDone();
+      setStage('fly');
+      const r = el.getBoundingClientRect();
+      const from = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      const size0 = parseFloat(getComputedStyle(el).fontSize);
+      let start = null;
+      let waited = 0;
+      const go = (now) => {
+        const to = kenSpot();
+        if (!to) {
+          // The name is not on the page yet: give it a moment, never forever.
+          if ((waited += 1) > 90) {
+            fadeOut();
+            return;
+          }
+          raf = requestAnimationFrame(go);
+          return;
+        }
+        if (start == null) {
+          start = now;
+          el.style.transition = `letter-spacing ${FLY_MS}ms cubic-bezier(.65,0,.35,1), opacity 280ms ease 60ms`;
+          el.style.letterSpacing = to.spacing;
+          if (inkRef.current) {
+            inkRef.current.style.transition = `color ${FLY_MS}ms ease, clip-path 120ms linear`;
+            inkRef.current.style.color = to.color;
+          }
+        }
+        const t = Math.min(1, (now - start) / FLY_MS);
+        const e = FLY_EASE(t);
+        const s = 1 + (to.size / size0 - 1) * e;
+        // A little arc on the way (it lifts, then settles into place).
+        const lift = Math.sin(Math.PI * t) * -0.04 * window.innerHeight;
+        const dx = (to.x - from.x) * e;
+        const dy = (to.y - from.y) * e + lift;
+        el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
+        if (t < 1) {
+          raf = requestAnimationFrame(go);
+          return;
+        }
+        // Landed: the name's own KEN takes over, this one fades under it.
+        onLanded?.();
+        setStage('land');
+        later(() => onGone?.(), 320);
+      };
+      raf = requestAnimationFrame(go);
+    };
     const step = (now) => {
       const elapsed = now - t0;
       // Never ahead of real loading, never faster than the minimum time.
@@ -167,25 +238,29 @@ function Loader({ reduced, onDone, withModel }) {
       if (cap - disp < 0.004) disp = cap;
       setShown(disp);
       if (!closing && disp >= 0.995) {
-        // Full: a beat on the inked name, then the paper is the hero's.
+        // Full: a beat on the inked name, then it flies into the hero.
         closing = true;
-        setTimeout(() => setOut(true), reduced ? 120 : 520);
-        setTimeout(onDone, reduced ? 200 : 1080);
+        if (reduced) fadeOut();
+        else later(fly, 420);
       }
       if (!closing) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      timers.forEach(clearTimeout);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const pct = Math.round(shown * 100);
+  const cls = [styles.loader, stage === 'fly' || stage === 'land' ? styles.loaderFly : '', stage === 'land' ? styles.loaderLand : '', stage === 'out' ? styles.loaderOut : ''].join(' ');
   return (
-    <div className={`${styles.loader} ${out ? styles.loaderOut : ''}`} role="status" aria-label={`Loading, ${pct} percent`}>
+    <div className={cls} role="status" aria-label={`Loading, ${pct} percent`}>
       {/* His name in outline, the ink rising in it with the loading. */}
-      <div className={styles.fillName} style={{ '--fill': shown.toFixed(4) }} aria-hidden>
+      <div ref={nameRef} className={styles.fillName} style={{ '--fill': shown.toFixed(4) }} aria-hidden>
         <span className={styles.fillOutline}>KEN</span>
-        <span className={styles.fillInk}>KEN</span>
+        <span ref={inkRef} className={styles.fillInk}>KEN</span>
       </div>
       <p className={styles.clock} aria-hidden>
         {pct}%
@@ -592,7 +667,7 @@ const SNAP = 8;
 const SCALE_MIN = 0.55;
 const SCALE_MAX = 1.45;
 
-function Cast({ progress, go, reduced, instant, phone, rootRef, tg, onScrollOn, nameStyle = 'riso', editing = false, apiRef }) {
+function Cast({ progress, go, reduced, instant, phone, rootRef, tg, onScrollOn, nameStyle = 'riso', editing = false, apiRef, kenHeld = false }) {
   const figRef = useRef(null);
   const nameRef = useRef(null);
   const ballRef = useRef(null);
@@ -1006,6 +1081,25 @@ function Cast({ progress, go, reduced, instant, phone, rootRef, tg, onScrollOn, 
         poseRef.current.target = { x: 0, y: 0, s: 1 };
         savePose(poseRef.current.target);
       },
+      // Where KEN sits in the name right now (its middle, its type size on
+      // screen, its letter spacing): the loader's KEN flies here.
+      kenSpot() {
+        const name = nameRef.current;
+        const word = name?.querySelector(`.${styles.nameWord}`);
+        const letters = word?.querySelectorAll(`.${styles.nameLetter} > span`);
+        if (!name || !letters || letters.length < 3 || !name.offsetWidth) return null;
+        const a = letters[0].getBoundingClientRect();
+        const b = letters[letters.length - 1].getBoundingClientRect();
+        const scale = name.getBoundingClientRect().width / name.offsetWidth;
+        const cs = getComputedStyle(word);
+        return {
+          x: (a.left + b.right) / 2,
+          y: (a.top + b.bottom) / 2,
+          size: parseFloat(cs.fontSize) * scale,
+          spacing: cs.letterSpacing,
+          color: cs.color,
+        };
+      },
     };
     return () => {
       apiRef.current = null;
@@ -1014,7 +1108,7 @@ function Cast({ progress, go, reduced, instant, phone, rootRef, tg, onScrollOn, 
 
   const figStyle = { width: L.H * HERO_ART.aspect, height: L.H };
   return (
-    <div className={`${styles.cast} ${up ? styles.castUp : ''} ${L.wide ? '' : styles.castNarrow} ${editing ? styles.castEditing : ''}`}>
+    <div className={`${styles.cast} ${up ? styles.castUp : ''} ${L.wide ? '' : styles.castNarrow} ${editing ? styles.castEditing : ''} ${kenHeld === 'fly' ? styles.castKenFly : ''} ${kenHeld === 'land' ? styles.castKenLand : ''}`}>
       <HoopBack hoopRef={hoopBackRef} />
       {/* Under him in the stack: it rolls out from behind his legs. */}
       <Ball ballRef={ballRef} ball3dRef={ball3dRef} />
@@ -1453,6 +1547,10 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
   // Phones get an iPhone ending (DOM, iOS 26), so they never load the 3D MacBook.
   const [use3D, setUse3D] = useState(() => !phone && hasWebGL2() && !prefersReducedMotion());
   const [loaded, setLoaded] = useState(() => closing || skipLoader || seenBefore());
+  // The loader stays up a beat after the hero starts: its KEN flies into the
+  // name ('fly'), then hands over to the name's own KEN ('land').
+  const [loaderUp, setLoaderUp] = useState(() => !loaded);
+  const [kenHeld, setKenHeld] = useState(() => (!loaded && !reduced ? 'fly' : false));
   const [lines, setLines] = useState([false, false]);
   const [dark, setDark] = useState(closing);
   const [contactOpen, setContactOpen] = useState(false);
@@ -1737,6 +1835,12 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
   const onLoaded = useCallback(() => {
     markSeen();
     setLoaded(true);
+  }, []);
+  const kenSpot = useCallback(() => castApiRef.current?.kenSpot?.() ?? null, []);
+  const onKenLanded = useCallback(() => setKenHeld('land'), []);
+  const onLoaderGone = useCallback(() => {
+    setLoaderUp(false);
+    setKenHeld(false);
   }, []);
 
   // Scrolling: the journey is a deck of stops, and one scroll (wheel, swipe,
@@ -2615,6 +2719,7 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
               nameStyle={typeStyle ?? palette.name}
               editing={editing}
               apiRef={castApiRef}
+              kenHeld={kenHeld}
             />
 
 
@@ -2695,7 +2800,7 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
       {/* A skip dips through this for a beat (see cut). */}
       <div ref={cutRef} className={styles.cut} aria-hidden />
 
-      {!loaded && <Loader reduced={reduced} onDone={onLoaded} withModel={use3D} />}
+      {loaderUp && <Loader reduced={reduced} onDone={onLoaded} withModel={use3D} kenSpot={kenSpot} onLanded={onKenLanded} onGone={onLoaderGone} />}
       {/* No one has to wait for the loader: the work is one tap away. */}
       {!loaded && onSkip && (
         <button type="button" className={styles.loaderSkip} onClick={onSkip}>

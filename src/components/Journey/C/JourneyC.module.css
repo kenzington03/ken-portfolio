@@ -64,6 +64,30 @@
   pointer-events: none;
 }
 
+/* KEN flies into the hero's name: the paper melts away around it, the
+   outline and the count go first. */
+.loaderFly {
+  background: transparent;
+  pointer-events: none;
+  transition: background-color 700ms ease;
+}
+
+.loaderFly .clock,
+.loaderFly .fillOutline {
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.fillName {
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+/* Landed: the name's own KEN shows, this one fades under it. */
+.loaderLand .fillName {
+  opacity: 0;
+}
+
 /* His name in outline, filling with ink from the bottom (--fill 0..1). */
 .fillName {
   position: relative;
@@ -928,6 +952,18 @@
 
 .castUp .nameLetter > span {
   transform: none;
+}
+
+/* The loader's KEN is flying in: the name's own KEN waits, in place,
+   unseen; when it lands it shows (no rise) as the flown one fades. */
+.castKenFly .nameLetter > span,
+.castKenLand .nameLetter > span {
+  transform: none;
+  transition: opacity 200ms ease;
+}
+
+.castKenFly .nameLetter > span {
+  opacity: 0;
 }
 
 /* NETH: each letter opens out of nothing, so the word grows from the middle. */
