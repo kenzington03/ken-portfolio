@@ -79,8 +79,8 @@ function AppShell() {
 function PhoneFlow() {
   // intro (the story) -> phone (the iPhone it ends on) -> feed (the work, full
   // screen). The home screen is still there for anyone who wants to play.
-  const [phase, setPhase] = useState(() => (workSlugFromUrl() ? 'work' : INTRO_ENABLED ? 'intro' : 'feed'));
-  const [screen, setScreen] = useState('lock');
+  const [phase, setPhase] = useState(() => (workSlugFromUrl() ? 'work' : INTRO_ENABLED ? 'intro' : 'phone'));
+  const [screen, setScreen] = useState(() => (INTRO_ENABLED ? 'lock' : 'home'));
   const [theme, setTheme] = useTheme();
   const [feedFrom, setFeedFrom] = useState(null);
   const [skipLoader, setSkipLoader] = useState(false);
@@ -153,12 +153,12 @@ function PhoneFlow() {
     mark({ kenStory: true });
     replay();
   }, [replay]);
-  // Straight onto the feed (?intro=0): the entry is the feed's, so Back from
-  // the iPhone comes back to it, not to a story never seen.
+  // Straight onto the phone (?intro=0): the entry is the phone's, so Back
+  // from an app comes back to it, not to a story never seen.
   useEffect(() => {
-    if (phaseRef.current === 'feed' && !window.history.state) {
+    if (phaseRef.current === 'phone' && !window.history.state) {
       try {
-        window.history.replaceState({ kenFeed: true }, '');
+        window.history.replaceState({ kenPhone: true }, '');
       } catch {
         /* sandboxed */
       }
@@ -191,14 +191,8 @@ function PhoneFlow() {
     if (phaseRef.current === 'phone' || phaseRef.current === 'feed') window.history.back();
   }, []);
   useEdgeBack({ enabled: phase !== 'work', onBack: edgeBack });
-  // Unlocking the phone opens the work (unless they asked for the home screen).
-  const onScreen = useCallback(
-    (s) => {
-      if (s === 'home' && !homeOk.current) toFeed(true);
-      else setScreen(s);
-    },
-    [toFeed],
-  );
+  // Unlocking the phone opens its home screen: the work is its first page.
+  const onScreen = useCallback((s) => setScreen(s), []);
   // One boundary for the story and the phone (see toPhone). The phone's room colour
   // (ROOM in IOS26/geometry.js) if it is ever the first thing loading.
   const fallback = <div style={{ minHeight: '100svh', background: phase === 'intro' ? '#ededea' : '#08080a' }} />;
@@ -206,14 +200,14 @@ function PhoneFlow() {
     <>
       {phase !== 'work' && (
         <Suspense fallback={fallback}>
-          {phase === 'intro' && <JourneyC phone skipLoader={skipLoader} onReachScreen={toPhone} onSkip={() => toFeed(false)} />}
+          {phase === 'intro' && <JourneyC phone skipLoader={skipLoader} onReachScreen={toPhone} onSkip={toHomeScreen} />}
           {phase === 'phone' && (
-            <IOS26Phone device theme={theme} onThemeChange={setTheme} screen={screen} onScreenChange={onScreen} autoNotifs onExit={watchAgain} onOpenWork={() => toFeed(true)} />
+            <IOS26Phone device theme={theme} onThemeChange={setTheme} screen={screen} onScreenChange={onScreen} autoNotifs onExit={watchAgain} />
           )}
           {phase === 'feed' && <WorkFeed from={feedFrom} onMore={toHomeScreen} onStory={watchAgain} />}
         </Suspense>
       )}
-      {phase !== 'work' && <LaptopHint phase={phase} onSeeWork={() => toFeed(true)} />}
+      {phase !== 'work' && <LaptopHint phase={phase} onSeeWork={toHomeScreen} />}
       {phase === 'work' && (
         <Suspense fallback={<div style={{ minHeight: '100svh', background: '#ededea' }} />}>
           <PhonePage onReplay={() => {

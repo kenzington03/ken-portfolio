@@ -4,7 +4,7 @@
 // up. Keyed by the project's folder (src/data/projects.js).
 
 export const CASE_STUDIES = {
-  '02-studio-brand': {
+  '02-studio': {
     brief:
       'The company had just rebranded. Every global team needed to use the new guidelines, and marketing wanted its design done in-house.',
     role: 'Design Lead, Creative Studio. Brand custodian for the company.',

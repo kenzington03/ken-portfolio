@@ -163,3 +163,13 @@
     font-size: 22px;
   }
 }
+
+/* A kind of work (Branding, Ad Campaigns...), over its campaigns. */
+.groupTitle {
+  margin: 56px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}

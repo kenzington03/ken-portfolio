@@ -3,7 +3,7 @@ import { HOME_APPS } from '../IPhoneHome/appData.jsx';
 import { BOOKING_URL, EMAIL, WHATSAPP } from '../Brief/briefData.js';
 import { INSTAGRAM, LINKEDIN } from '../../data/links.js';
 
-/* iOS 26 home screen content: two pages you swipe between, and a dock.
+/* iOS 26 home screen content: pages you swipe between, and a dock.
    Apple's own icons for the standard apps (from the Figma kit,
    public/assets/ios26/icons), our own tiles for the rest (icons.jsx).
 
@@ -14,32 +14,45 @@ import { INSTAGRAM, LINKEDIN } from '../../data/links.js';
 
 export const ICON = (name) => `/assets/ios26/icons/${name}.webp`;
 
+/* The pages, left to right, as on an iPhone: the Today view (widgets), the
+   work (every project, the page it opens on), the apps (games, camera,
+   settings and the rest), then the App Library (every app, in a list). */
+export const PROJECT_APPS = projects.map((p) => ({
+  id: `project-${p.id}`,
+  label: p.short || p.name,
+  name: p.name,
+  appKey: `project-${p.slug}`,
+  cover: getProjectCoverUrl(p),
+  project: true,
+}));
+
 export const HOME_PAGES = [
+  PROJECT_APPS,
   [
     { id: 'about', label: 'About', custom: 'contacts', appKey: 'about' },
     { id: 'resume', label: 'Resume', icon: 'notes', appKey: 'resume' },
     { id: 'design', label: 'Get a Design', custom: 'design', appKey: 'brief' },
     { id: 'contact', label: 'Contact', icon: 'mail', appKey: 'contact', badge: 1 },
-    { id: 'work', label: 'Work', folder: 'work' },
-    { id: 'play', label: 'Play', folder: 'play' },
+    { id: 'play', label: 'Games', folder: 'play' },
+    { id: 'camera', label: 'Camera', icon: 'camera', appKey: 'camera' },
+    { id: 'settings', label: 'Settings', icon: 'settings', appKey: 'settings' },
     { id: 'calendar', label: 'Calendar', live: 'calendar', appKey: 'calendar' },
     { id: 'messages', label: 'Messages', icon: 'messages', appKey: 'imessage' },
-    { id: 'camera', label: 'Camera', icon: 'camera', appKey: 'camera' },
     { id: 'claude', label: 'Claude', custom: 'claude', appKey: 'claude' },
     { id: 'instagram', label: 'Instagram', custom: 'instagram', appKey: 'link-instagram' },
     { id: 'linkedin', label: 'LinkedIn', custom: 'linkedin', appKey: 'link-linkedin' },
     { id: 'whatsapp', label: 'WhatsApp', custom: 'whatsapp', appKey: 'link-whatsapp' },
-  ],
-  [
     { id: 'facetime', label: 'FaceTime', icon: 'facetime', appKey: 'link-facetime' },
     { id: 'reminders', label: 'Reminders', icon: 'reminders', appKey: 'reminders' },
     { id: 'wallet', label: 'Wallet', icon: 'wallet', appKey: 'wallet' },
     { id: 'clock', label: 'Clock', icon: 'clock', appKey: 'clock' },
     { id: 'maps', label: 'Maps', icon: 'maps', appKey: 'link-maps' },
     { id: 'tips', label: 'Tips', custom: 'tips', appKey: 'tips' },
-    { id: 'settings', label: 'Settings', icon: 'settings', appKey: 'settings' },
   ],
 ];
+/** Where the home screen opens: the work (page 0 of HOME_PAGES), which sits
+ *  one page in, past the Today view. */
+export const HOME_INDEX = 1;
 export const HOME_PAGE_1 = HOME_PAGES[0];
 
 export const DOCK = [
@@ -53,12 +66,7 @@ export const DOCK = [
 export const FOLDERS = {
   work: {
     title: 'Work',
-    apps: projects.map((p) => ({
-      id: `project-${p.id}`,
-      label: p.name,
-      appKey: `project-${p.slug}`,
-      cover: getProjectCoverUrl(p),
-    })),
+    apps: PROJECT_APPS,
   },
   play: {
     title: 'Play',
@@ -103,5 +111,4 @@ export const ALL_APPS = [
   ...HOME_PAGES.flat().filter((a) => !a.folder),
   ...DOCK.filter((a) => a.appKey),
   ...FOLDERS.play.apps,
-  ...FOLDERS.work.apps,
 ];

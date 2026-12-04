@@ -12,7 +12,7 @@ export const BEST_WORK = [
     client: 'Company kickoff',
     kind: 'Event identity',
     line: 'One heavy line of type and one ribbon of light, carried from the poster to the welcome screens to the wall behind the stage.',
-    projectId: 11,
+    projectId: 2,
     pieces: [
       { src: `${P}02-studio/01-momentum-2026/02.jpg`, alt: 'Momentum 2026 poster: "One team. One vision." in heavy white type over a red and pink ribbon of light.' },
       { src: `${P}02-studio/01-momentum-2026/01.jpg`, alt: 'Momentum 2026 welcome screen: "Welcome!" in gold italic over a blue ribbon.' },
@@ -60,7 +60,7 @@ export const BEST_WORK = [
     client: 'Client evenings',
     kind: 'Invitations',
     line: 'Invitations that feel like the evening: low light and gold for the whisky, a pink glass for the cocktails, orange for the mixer.',
-    projectId: 11,
+    projectId: 2,
     pieces: [
       { src: `${P}02-studio/12-internal-social/01.jpg`, alt: 'Happy Hour invitation in thin gold serif type over a glass of whisky in low light.' },
       { src: `${P}02-studio/12-internal-social/02.jpg`, alt: 'Happy Hour invitation: a red cocktail in a coupe on pink, "An exclusive evening".' },

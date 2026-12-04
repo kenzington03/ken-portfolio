@@ -21,6 +21,7 @@ export const projects = [
     // It leads the Portfolio and opens with it.
     id: BEST_WORK_ID,
     slug: 'best-work',
+    short: 'Best Work', // its label as an app on the phone
     name: 'Best Work',
     category: 'Selected work',
     client: 'Picked from every project',
@@ -35,6 +36,7 @@ export const projects = [
   {
     id: 1,
     slug: 'fluid-ai',
+    short: 'Fluid AI', // its label as an app on the phone
     name: 'Fluid AI',
     category: 'Brand Identity + UI',
     client: 'Tandem Digital',
@@ -47,80 +49,34 @@ export const projects = [
       'Two years as the designer on Fluid AI, a Web3 liquidity platform, through Tandem Digital. Logo, type and colour first, then the product screens, infographics, social posts and merch.',
     dateModified: '2023-09-15',
   },
-  // Ken's in-house studio work (Dec 2023 - now), split by kind of work.
-  // The company is never named (Dec 2026): Ken still works there. Every logo
-  // and web address in these files is blurred or set as a LOGO placeholder.
+  // Ken's in-house studio work (Dec 2023 - now): one project, in sections by
+  // kind of work (milestoneCampaigns.js, GROUPS). The company is never named:
+  // Ken still works there, and every logo in these files is blurred.
   {
     id: 2,
-    slug: 'brand-work',
-    name: 'Brand Work',
-    category: 'Brand Identity',
-    client: 'In-house, global IT services company',
-    year: '2025',
-    folder: '02-studio-brand',
-    campaignIds: ['11-branding', '08-amgen-partnership'],
-    loop: '/assets/videos/brand-work-loop.mp4', // the first frame in the phone's feed
-    logo: '/assets/projects/02-studio/11-branding/cover.jpg',
-    cover: '/assets/projects/02-studio/11-branding/cover.jpg',
-    tags: ['branding', 'print', 'events'],
-    description:
-      'Brand rollout for a global IT services company after its rebrand: stationery, office walls and signage in India and the US, and partner lockups.',
-    dateModified: '2025-06-01',
-  },
-  {
-    id: 11,
-    slug: 'creative-work',
-    name: 'Creative Work',
-    category: 'Events + Invitations',
+    slug: 'studio',
+    short: 'Studio', // its label as an app on the phone
+    // Old addresses, from when the studio work was four projects.
+    aliases: ['brand-work', 'creative-work', 'ad-campaigns', 'social-campaigns'],
+    name: 'In-house Studio',
+    category: 'Branding, Campaigns + Events',
     client: 'In-house, global IT services company',
     year: '2026',
-    folder: '02-studio-creative',
-    campaignIds: ['01-momentum-2026', '10-events', '12-internal-social', '13-others'],
+    folder: '02-studio',
+    campaignIds: ['11-branding', '08-amgen-partnership', '01-momentum-2026', '10-events', '12-internal-social', '13-others', '03-it-disruption', '06-digital-workplace', '07-genai', '05-agentforce', '02-servicenow', '04-salesforce-dreamforce', '09-orbie-awards'],
     reel: true,
+    loop: '/assets/videos/brand-work-loop.mp4', // the first frame in the phone's feed
     logo: '/assets/projects/02-studio/01-momentum-2026/02.jpg',
     cover: '/assets/projects/02-studio/01-momentum-2026/02.jpg',
-    tags: ['events', 'campaign', 'print', 'motion'],
+    tags: ['branding', 'campaign', 'social', 'events', 'print', 'motion'],
     description:
-      'An event identity for a three-day company kickoff in Miami, the films that opened it, invitations for client evenings, and event schedules and flyers.',
+      'Two-plus years running design in-house for a global IT services company: the brand rollout after its rebrand, event identities and the films that opened them, paid campaigns, and social around partner events.',
     dateModified: '2026-03-25',
-  },
-  {
-    id: 12,
-    slug: 'ad-campaigns',
-    name: 'Ad Campaigns',
-    category: 'Digital Ads',
-    client: 'In-house, global IT services company',
-    year: '2025',
-    folder: '02-studio-ads',
-    campaignIds: ['03-it-disruption', '06-digital-workplace', '07-genai', '05-agentforce'],
-    loop: '/assets/videos/ad-campaigns-loop.mp4',
-    logo: '/assets/projects/02-studio/03-it-disruption/01.jpg',
-    cover: '/assets/projects/02-studio/03-it-disruption/01.jpg',
-    tags: ['campaign', 'social', 'print'],
-    description:
-      'Paid campaigns for cloud, workplace and AI services: one idea per campaign, carried across LinkedIn ads, display banners, emailers and posters.',
-    dateModified: '2025-09-01',
-  },
-  {
-    id: 13,
-    slug: 'social-campaigns',
-    name: 'Social Campaigns',
-    category: 'Social + Partner Events',
-    client: 'In-house, global IT services company',
-    year: '2025',
-    folder: '02-studio-social',
-    campaignIds: ['02-servicenow', '04-salesforce-dreamforce', '09-orbie-awards'],
-    loop: '/assets/videos/social-campaigns-loop.mp4',
-    logo: '/assets/projects/02-studio/02-servicenow/cover.jpg',
-    cover: '/assets/projects/02-studio/02-servicenow/cover.jpg',
-    tags: ['social', 'campaign', 'events'],
-    description:
-      'Social campaigns around partner events: ServiceNow Knowledge and its sales kickoff, Salesforce Dreamforce, and the CIO ORBIE awards.',
-    dateModified: '2025-10-01',
   },
   {
     id: 3,
     slug: 'marriott',
+    short: 'Marriott', // its label as an app on the phone
     name: 'Marriott Hotels',
     category: 'Environmental Branding',
     client: 'Marriott / Sheraton / Aloft',
@@ -136,6 +92,7 @@ export const projects = [
   {
     id: 4,
     slug: 'lebron-nike',
+    short: 'LeBron', // its label as an app on the phone
     // A personal concept, not client work: Ken has not worked for Nike, so
     // the name must not say Nike (the slug and folder are file names only).
     name: 'LeBron James',
@@ -154,6 +111,7 @@ export const projects = [
   {
     id: 5,
     slug: 'social-media',
+    short: 'Social', // its label as an app on the phone
     name: 'Social Media',
     category: 'Social Media Design',
     client: 'Various',
@@ -169,6 +127,7 @@ export const projects = [
   {
     id: 6,
     slug: 'branding',
+    short: 'Branding', // its label as an app on the phone
     // Named for the work, not the folder (audit): the brands it holds.
     name: 'Truearte, Sampoorna + Step-Set-Go',
     category: 'Brand Identity',
@@ -185,6 +144,7 @@ export const projects = [
   {
     id: 7,
     slug: 'web-ui',
+    short: 'Web + UI', // its label as an app on the phone
     name: 'TrueHerb, Big Mamas + more',
     category: 'Websites and UI',
     client: 'E-commerce and service brands',
@@ -200,6 +160,7 @@ export const projects = [
   {
     id: 8,
     slug: 'print-info',
+    short: 'Print', // its label as an app on the phone
     name: 'Print + Info',
     category: 'Print Design',
     client: 'Various',
@@ -215,6 +176,7 @@ export const projects = [
   {
     id: 9,
     slug: 'motion',
+    short: 'Motion', // its label as an app on the phone
     name: 'Motion',
     category: 'Motion Graphics',
     client: 'Various',
@@ -234,7 +196,7 @@ export function getProjectById(id) {
 }
 
 export function getProjectBySlug(slug) {
-  return projects.find((p) => p.slug === slug);
+  return projects.find((p) => p.slug === slug) || projects.find((p) => p.aliases?.includes(slug));
 }
 
 export function getProjectsByCategory(categoryId) {

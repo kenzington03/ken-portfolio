@@ -7,10 +7,7 @@ The site is built as a macOS-style desktop (best on a laptop); phones get a one-
 ## Work
 
 - [Best Work](https://kennethnathanael.com/work/best-work): the pieces to see first, picked from every project
-- [Brand Work](https://kennethnathanael.com/work/brand-work): a brand rollout across offices, stationery and partner lockups
-- [Creative Work](https://kennethnathanael.com/work/creative-work): an event identity, opening films and invitations
-- [Ad Campaigns](https://kennethnathanael.com/work/ad-campaigns): paid campaigns for cloud, workplace and AI services
-- [Social Campaigns](https://kennethnathanael.com/work/social-campaigns): social campaigns around partner events
+- [In-house Studio](https://kennethnathanael.com/work/studio): brand rollout, event identities and films, paid campaigns and social for a global IT services company
 - [Fluid AI](https://kennethnathanael.com/work/fluid-ai): brand identity, UI and merchandise for a Web3 liquidity platform
 - [Marriott Hotels](https://kennethnathanael.com/work/marriott): artwork and environmental graphics for Marriott, Sheraton and Aloft
 - [LeBron James](https://kennethnathanael.com/work/lebron-nike): a personal concept for an athlete-led product page (not affiliated with Nike)

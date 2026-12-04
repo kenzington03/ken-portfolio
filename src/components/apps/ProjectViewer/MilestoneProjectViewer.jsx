@@ -1,8 +1,9 @@
-import { useMemo, useRef } from 'react';
+import { Fragment, useMemo, useRef } from 'react';
 import { getNextProject } from '../../../data/projects.js';
 import { getTagLabel } from '../../../data/tags.js';
 import {
   getMilestoneNavSections,
+  groupStartingAt,
   MILESTONE_VIDEO_REEL,
 } from '../../../data/milestoneCampaigns.js';
 import { getOriginFromEvent } from '../../../utils/animationOrigin.js';
@@ -60,8 +61,6 @@ export default function MilestoneProjectViewer({ project }) {
     [campaigns, videoReelGroups, project.reel]
   );
 
-  const momentum = campaigns.find((c) => c.id === '01-momentum-2026');
-  const otherCampaigns = campaigns.filter((c) => c.id !== '01-momentum-2026');
 
   const openNext = (e) => {
     openProject(nextProject.id, { animationOrigin: getOriginFromEvent(e) });
@@ -99,14 +98,18 @@ export default function MilestoneProjectViewer({ project }) {
 
           {loading && <p className={styles.loading}>Loading campaigns…</p>}
 
-          {!loading && momentum && <CampaignSection campaign={momentum} />}
+          {!loading &&
+            campaigns.map((campaign, i) => {
+              const group = groupStartingAt(campaigns, i);
+              return (
+                <Fragment key={campaign.id}>
+                  {group && <h2 className={styles.groupTitle}>{group}</h2>}
+                  <CampaignSection campaign={campaign} />
+                </Fragment>
+              );
+            })}
 
           {!loading && project.reel && <VideoReelSection groups={videoReelGroups} />}
-
-          {!loading &&
-            otherCampaigns.map((campaign) => (
-              <CampaignSection key={campaign.id} campaign={campaign} />
-            ))}
 
           <footer className={styles.footer}>
             <button type="button" className={styles.nextLink} onClick={openNext}>

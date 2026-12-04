@@ -1,5 +1,6 @@
 import { CLOUDINARY_VIDEOS } from '../../data/cloudinaryVideos.js';
 import { MOTION_VIDEO_CONFIG, getProjectSectionConfig, isMotionProject } from '../../data/projectSections.js';
+import { groupStartingAt } from '../../data/milestoneCampaigns.js';
 import { useMilestoneProject } from '../../hooks/useMilestoneProject.js';
 import { useMotionVideos } from '../../hooks/useMotionVideos.js';
 import { useProjectImages } from '../../hooks/useProjectImages.js';
@@ -19,10 +20,11 @@ export default function MobileProjectGallery({ project }) {
   return <FlatGallery folder={project.folder} />;
 }
 
-function Section({ label, images = [], videos = [] }) {
+function Section({ group, label, images = [], videos = [] }) {
   if (images.length === 0 && videos.length === 0) return null;
   return (
     <section className={styles.gallerySection}>
+      {group && <p className={styles.galleryGroup}>{group}</p>}
       {label && <h2 className={styles.gallerySectionTitle}>{label}</h2>}
       <MasonryGallery images={images} videos={videos} />
     </section>
@@ -48,9 +50,10 @@ function MilestoneGallery({ project }) {
   if (loading) return <Loading />;
   return (
     <>
-      {campaigns.map((c) => (
+      {campaigns.map((c, i) => (
         <Section
           key={c.id}
+          group={groupStartingAt(campaigns, i)}
           label={c.label}
           images={c.images}
           videos={[...(c.heroVideo ? [c.heroVideo] : []), ...c.videos]}

@@ -10,7 +10,7 @@ import Search from './Search.jsx';
 import Toast from './Toast.jsx';
 import Tutorial from './Tutorial.jsx';
 import AppSheet from '../IPhoneHome/AppSheet.jsx';
-import { ALL_APPS, BOOKING_URL, ICON, TEL } from './apps.js';
+import { ALL_APPS, BOOKING_URL, HOME_INDEX, ICON, TEL } from './apps.js';
 import { CUSTOM_BG, Glyph } from './icons.jsx';
 import { PhoneContext } from './PhoneContext.js';
 import { deviceFit, ROOM } from './geometry.js';
@@ -392,10 +392,10 @@ export default function IOS26Phone({
   };
 
   const fromNotification = (n) => {
-    // The work, from the lock screen: straight to it (one history step), not
-    // via the home screen and an app that would open as the phone goes.
-    if (onOpenWork && (n.folder === 'work' || screen !== 'home')) {
-      onOpenWork();
+    // "Ken shared his work": the phone opens on it (the work is the first page).
+    if (n.folder === 'work') {
+      if (screen !== 'home') onScreenChange?.('home');
+      pagerRef.current?.scrollTo({ left: HOME_INDEX * pagerRef.current.clientWidth, behavior: 'smooth' });
       return;
     }
     if (screen !== 'home') onScreenChange?.('home');
@@ -425,7 +425,7 @@ export default function IOS26Phone({
     setSwitcher(false);
     setTutorial(false);
     if (activeApp) setAppClose((c) => c + 1);
-    pagerRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
+    pagerRef.current?.scrollTo({ left: HOME_INDEX * pagerRef.current.clientWidth, behavior: 'smooth' });
   };
 
   /* ───── gestures on the screen itself: swipe up to unlock (anywhere), pull
@@ -442,7 +442,7 @@ export default function IOS26Phone({
     const ly = (e.clientY - o.top) / scale;
     if (ly < 70 && lx > W * 0.5 && !ccOpen && !switcher && !searchOpen && !tutorial) start.current = { mode: 'cc', x: e.clientX, y: e.clientY, moved: false };
     else if (screen !== 'home' && !layerOpen && !activeApp) start.current = { mode: 'unlock', x: e.clientX, y: e.clientY, moved: false };
-    else if (screen === 'home' && !layerOpen && !activeApp && ly > 70) start.current = { mode: 'search', x: e.clientX, y: e.clientY, moved: false };
+    else if (screen === 'home' && !layerOpen && !activeApp && ly > 70 && !e.target.closest?.('[data-vscroll]')) start.current = { mode: 'search', x: e.clientX, y: e.clientY, moved: false };
   };
   const onMove = (e) => {
     const s = start.current;

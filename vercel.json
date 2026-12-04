@@ -105,6 +105,26 @@
       "source": "/work",
       "destination": "/",
       "permanent": false
+    },
+    {
+      "source": "/work/brand-work",
+      "destination": "/work/studio",
+      "permanent": true
+    },
+    {
+      "source": "/work/creative-work",
+      "destination": "/work/studio",
+      "permanent": true
+    },
+    {
+      "source": "/work/ad-campaigns",
+      "destination": "/work/studio",
+      "permanent": true
+    },
+    {
+      "source": "/work/social-campaigns",
+      "destination": "/work/studio",
+      "permanent": true
     }
   ]
 }

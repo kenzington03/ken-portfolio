@@ -1,12 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import StatusBar from './StatusBar.jsx';
 import AppTile from './AppTile.jsx';
-import { HOME_PAGES, DOCK, folderFace } from './apps.js';
+import TodayView from './TodayView.jsx';
+import AppLibraryList from './AppLibraryList.jsx';
+import { HOME_PAGES, HOME_INDEX, DOCK, folderFace } from './apps.js';
 import styles from './ios26.module.css';
 
 /* Home screen, Figma "Examples/Home Screen": 4 columns of 72px cells, 64px
-   icons, 5px to the label, row pitch ≈100px, glass dock 103px tall. Two pages,
-   swiped between (a finger, or a mouse drag), with page dots above the dock. */
+   icons, 5px to the label, row pitch ≈100px, glass dock 103px tall. Swiped
+   between (a finger, or a mouse drag), as on an iPhone: the Today view on the
+   far left, then the home pages (the work first, where it opens), then the
+   App Library. Page dots above the dock, for the home pages. */
+const PAGE_COUNT = HOME_PAGES.length + 2; // Today, the home pages, the Library
+const LIBRARY = PAGE_COUNT - 1;
 
 function Cell({ app, onOpen, hideLabel }) {
   return (
@@ -38,7 +44,7 @@ function Cell({ app, onOpen, hideLabel }) {
 export default function HomeScreen({ locked = false, under = false, reveal = 0, time, onOpen, onStatusTap, pagerRef, onPage, scale = 1 }) {
   const own = useRef(null);
   const pager = pagerRef || own;
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(HOME_INDEX);
   const drag = useRef(null);
   const dragged = useRef(false);
 
@@ -86,9 +92,17 @@ export default function HomeScreen({ locked = false, under = false, reveal = 0, 
     pager.current.scrollLeft = d.left - dx / scale;
   };
 
-  useEffect(() => {
-    if (locked && pager.current) pager.current.scrollLeft = 0;
+  // It opens on the work (one page in, past the Today view), and goes back
+  // there whenever the phone locks.
+  useLayoutEffect(() => {
+    const el = pager.current;
+    if (!el || (!locked && el.__placed)) return;
+    el.__placed = true;
+    el.style.scrollSnapType = 'none';
+    el.scrollLeft = HOME_INDEX * el.clientWidth;
+    el.style.scrollSnapType = '';
   }, [locked, pager]);
+  const homeAt = page >= HOME_INDEX && page < LIBRARY;
 
   // While the lock screen is being dragged up, the icons fade and scale in
   // under the finger (0 = hidden, 1 = fully there), as on iOS.
@@ -112,8 +126,11 @@ export default function HomeScreen({ locked = false, under = false, reveal = 0, 
           }
         }}
       >
+        <section className={`${styles.page} ${styles.pageScroll}`} aria-label="Today" data-vscroll>
+          <TodayView onOpen={onOpen} />
+        </section>
         {HOME_PAGES.map((apps, i) => (
-          <section key={i} className={styles.page} aria-label={`Home screen ${i + 1} of ${HOME_PAGES.length}`}>
+          <section key={i} className={styles.page} aria-label={i === 0 ? 'Work' : `Home screen ${i + 1} of ${HOME_PAGES.length}`}>
             <div className={styles.grid}>
               {apps.map((a) => (
                 <Cell key={a.id} app={a} onOpen={onOpen} />
@@ -124,25 +141,28 @@ export default function HomeScreen({ locked = false, under = false, reveal = 0, 
             </div>
           </section>
         ))}
+        <section className={`${styles.page} ${styles.pageScroll}`} aria-label="App Library" data-vscroll>
+          <AppLibraryList onOpen={onOpen} />
+        </section>
       </div>
 
       <StatusBar time={time} onTap={onStatusTap} />
 
-      <div className={styles.dots} role="tablist" aria-label="Home screen pages">
+      <div className={`${styles.dots} ${homeAt ? '' : styles.offHome}`} role="tablist" aria-label="Home screen pages">
         {HOME_PAGES.map((_, i) => (
           <button
             key={i}
             type="button"
             role="tab"
-            aria-selected={page === i}
-            aria-label={`Page ${i + 1}`}
-            className={`${styles.dot} ${page === i ? styles.dotOn : ''}`}
-            onClick={() => pager.current?.scrollTo({ left: i * pager.current.clientWidth, behavior: 'smooth' })}
+            aria-selected={page === i + HOME_INDEX}
+            aria-label={i === 0 ? 'Work' : `Page ${i + 1}`}
+            className={`${styles.dot} ${page === i + HOME_INDEX ? styles.dotOn : ''}`}
+            onClick={() => pager.current?.scrollTo({ left: (i + HOME_INDEX) * pager.current.clientWidth, behavior: 'smooth' })}
           />
         ))}
       </div>
 
-      <div className={`${styles.dock} ${styles.glass} ${styles.glassBlur}`}>
+      <div className={`${styles.dock} ${styles.glass} ${styles.glassBlur} ${homeAt ? '' : styles.offHome}`}>
         {DOCK.map((a) => (
           <Cell key={a.id} app={a} onOpen={onOpen} hideLabel />
         ))}

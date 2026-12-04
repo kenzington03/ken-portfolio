@@ -602,3 +602,173 @@
   .notif,
   .iconBox { transition: none; }
 }
+
+/* ─────────── Today view and App Library (the pages either side) ─────────── */
+.pageScroll {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+}
+.pageScroll::-webkit-scrollbar { display: none; }
+/* Off the home pages (Today, the Library) the dots and the dock step away. */
+.dots, .dock { transition: opacity 220ms ease, transform 320ms cubic-bezier(0.32, 0.72, 0, 1); }
+.offHome { opacity: 0; transform: translateY(24px); pointer-events: none; }
+.offHome .dot { pointer-events: none; }
+
+.today {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 18px 40px;
+  font-family: var(--ios-font);
+  color: #fff;
+}
+.todayDate {
+  margin: 4px 4px 2px;
+  font: 600 15px/20px var(--ios-font);
+  opacity: 0.8;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+}
+.widget {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  min-height: 92px;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 22px;
+  background: rgba(28, 28, 32, 0.62);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.16);
+  color: #fff;
+  text-align: left;
+  font: 400 14px/18px var(--ios-font);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 200ms cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+.widget:active { transform: scale(0.97); }
+.widgetRow { display: flex; gap: 14px; }
+.widgetSmall { flex: 1 1 0; min-height: 150px; justify-content: space-between; }
+.widgetHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 13px/16px var(--ios-font);
+  letter-spacing: 0.01em;
+}
+.widgetDot { width: 8px; height: 8px; border-radius: 50%; }
+.widgetCount {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: #ff9f0a;
+  color: #1c1c20;
+  font: 700 11px/18px var(--ios-font);
+  text-align: center;
+}
+.widgetBig { font: 300 40px/44px var(--ios-font); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.widgetMid { font: 600 17px/22px var(--ios-font); }
+.widgetLine { font: 400 13px/17px var(--ios-font); color: rgba(255, 255, 255, 0.62); }
+.todo { margin: 4px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; width: 100%; }
+.todo li { position: relative; padding-left: 26px; font: 400 15px/19px var(--ios-font); }
+.todo li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 17px;
+  height: 17px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+}
+.todoDone { color: rgba(255, 255, 255, 0.45); text-decoration: line-through; }
+.todoDone::before { border-color: #ff9f0a !important; background: radial-gradient(circle, #ff9f0a 45%, transparent 50%); }
+.widgetCovers { display: flex; gap: 12px; margin-top: 6px; width: 100%; }
+.widgetCover { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 64px; }
+.widgetCoverIcon { display: block; width: 58px; height: 58px; }
+.widgetCoverLabel {
+  max-width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 11px/13px var(--ios-font);
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.library {
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 8px 18px 40px;
+  background: rgba(12, 12, 16, 0.5);
+  -webkit-backdrop-filter: blur(30px) saturate(1.3);
+  backdrop-filter: blur(30px) saturate(1.3);
+  font-family: var(--ios-font);
+  color: #fff;
+}
+.librarySearch {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  margin-bottom: 8px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: rgba(40, 40, 46, 0.82);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+.librarySearch svg { width: 15px; height: 15px; flex: none; fill: none; stroke: rgba(255, 255, 255, 0.6); stroke-width: 1.8; stroke-linecap: round; }
+.librarySearch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: #fff;
+  font: 400 16px/20px var(--ios-font);
+}
+.librarySearch input::placeholder { color: rgba(255, 255, 255, 0.55); }
+.librarySection { margin-top: 6px; }
+.libraryLetter {
+  margin: 10px 4px 4px;
+  font: 600 13px/18px var(--ios-font);
+  color: rgba(255, 255, 255, 0.55);
+}
+.libraryRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.libraryRow:active { opacity: 0.6; }
+.libraryIcon { width: 40px; height: 40px; flex: none; }
+.libraryName {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.14);
+  font: 400 17px/22px var(--ios-font);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.libraryEmpty { margin: 24px 4px; color: rgba(255, 255, 255, 0.6); font: 400 15px/20px var(--ios-font); }
