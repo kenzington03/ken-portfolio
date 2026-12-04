@@ -125,6 +125,11 @@
       "source": "/work/social-campaigns",
       "destination": "/work/studio",
       "permanent": true
+    },
+    {
+      "source": "/work/gradient-club",
+      "destination": "/work/afterglow",
+      "permanent": true
     }
   ]
 }

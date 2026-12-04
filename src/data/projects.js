@@ -27,10 +27,10 @@ export const projects = [
     client: 'Picked from every project',
     year: '2026',
     folder: '00-best-work',
-    logo: '/assets/projects/11-gradient-club/02.jpg',
-    cover: '/assets/projects/11-gradient-club/02.jpg',
+    logo: '/assets/projects/13-paper-zoo/01.jpg',
+    cover: '/assets/projects/13-paper-zoo/01.jpg',
     tags: ['branding', 'campaign', 'print', 'illustration'],
-    description: 'Six ideas I would show you first: a poster series in gradients, an event identity, an illustration system, a series for Aloft, a poster and a set of invitations. Each one opens the project it comes from.',
+    description: 'The ideas I would show you first: an event identity, a cut-and-paste poster series, music artwork for hotels, a poster, invitations, a series of glowing posters and an illustration system. Each one opens the project it comes from.',
     dateModified: '2026-11-11',
   },
   // The fun side (Dec 2026: the work read as too corporate): the site
@@ -51,20 +51,21 @@ export const projects = [
       'This website. A portfolio you play with: a poster that turns into a story, a 3D MacBook that opens into a working desktop, an iPhone on phones, and Toothless, a painted cat who wanders over the windows.',
     dateModified: '2026-12-04',
   },
+
   {
-    id: 14,
-    slug: 'gradient-club',
-    short: 'Gradients', // its label as an app on the phone
-    name: 'Gradient Club',
+    id: 16,
+    slug: 'paper-zoo',
+    short: 'Paper Zoo', // its label as an app on the phone
+    name: 'Paper Zoo',
     category: 'Poster Series',
     client: 'Personal project',
     year: '2026',
-    folder: '11-gradient-club',
-    logo: '/assets/projects/11-gradient-club/cover.jpg',
-    cover: '/assets/projects/11-gradient-club/cover.jpg',
+    folder: '13-paper-zoo',
+    logo: '/assets/projects/13-paper-zoo/cover.jpg',
+    cover: '/assets/projects/13-paper-zoo/cover.jpg',
     tags: ['illustration', 'print'],
     description:
-      'Six posters, one rule: each is a different way to use a gradient. A soft mesh, liquid chrome, two-ink riso, an aura, loud stripes, and a Hyderabad sunset in synthwave.',
+      'Cut, halftone, stick. Animals clipped out of photos, printed as dots, and pasted onto crumpled paper with scrawled words: rubber ducks that QUACK, QUACK, WHACK, and a club for scaredy cats.',
     dateModified: '2026-12-04',
   },
   {
@@ -111,9 +112,9 @@ export const projects = [
     id: 3,
     slug: 'marriott',
     short: 'Marriott', // its label as an app on the phone
-    name: 'Marriott Hotels',
+    name: 'Marriott, Aloft + Sheraton',
     category: 'Environmental Branding',
-    client: 'Marriott / Sheraton / Aloft',
+    client: 'Marriott, Aloft and Sheraton, Bangalore',
     year: '2022',
     folder: '03-marriott-aloft',
     logo: '/assets/projects/03-marriott-aloft/cover.jpg',
@@ -223,7 +224,23 @@ export const projects = [
       'Motion graphics and video edits for campaigns and social, from the first idea to the final cut.',
     dateModified: '2023-10-05',
   },
-];
+  {
+    id: 14,
+    slug: 'afterglow',
+    aliases: ['gradient-club'],
+    short: 'Afterglow', // its label as an app on the phone
+    name: 'Afterglow',
+    category: 'Poster Series',
+    client: 'Personal project',
+    year: '2026',
+    folder: '11-afterglow',
+    logo: '/assets/projects/11-afterglow/cover.jpg',
+    cover: '/assets/projects/11-afterglow/cover.jpg',
+    tags: ['illustration', 'print'],
+    description:
+      'Six posters, each one a different kind of glow: a soft mesh, liquid chrome, two-ink riso, an aura, loud stripes, and a Hyderabad sunset in synthwave.',
+    dateModified: '2026-12-04',
+  },];
 
 export function getProjectById(id) {
   return projects.find((p) => p.id === id || p.id === Number(id));

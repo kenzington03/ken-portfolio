@@ -7,19 +7,7 @@
 const P = '/assets/projects/';
 
 export const BEST_WORK = [
-  {
-    title: 'Gradient Club',
-    client: 'Personal project',
-    kind: 'Poster series',
-    line: 'Six posters, six ways to use a gradient: mesh, chrome, riso, aura, stripes and synthwave.',
-    projectId: 14,
-    pieces: [
-      { src: `${P}11-gradient-club/02.jpg`, alt: 'Chrome Dreams poster: liquid chrome type inside a holographic ring on black.' },
-      { src: `${P}11-gradient-club/01.jpg`, alt: 'Soft Power poster: a tall italic serif over a grainy peach, lilac and blue mesh gradient.' },
-      { src: `${P}11-gradient-club/06.jpg`, alt: 'HYD After Dark poster: neon type over a striped synthwave sun and a pink grid.' },
-      { src: `${P}11-gradient-club/03.jpg`, alt: 'Riso Club poster: heavy type in pink over blue, on a halftone of dots.' },
-    ],
-  },
+
   {
     title: 'Momentum 2026',
     client: 'Company kickoff',
@@ -32,30 +20,33 @@ export const BEST_WORK = [
       { src: `${P}02-studio/01-momentum-2026/03.jpg`, alt: 'Momentum 2026 screen: "Welcome to Momentum", 23 to 25 March, Miami, over blue light.' },
       { src: `${P}02-studio/01-momentum-2026/cover.jpg`, alt: 'Momentum 2026 step-and-repeat wall: the Momentum mark tiled over an orange ribbon.' },
     ],
-  },
-  {
-    title: 'Prevent transmission',
-    client: 'Covid safety series',
-    kind: 'Illustration system',
-    line: 'Seven rules, one figure, one yellow. A single-line drawing does the explaining so the words can stay short.',
-    projectId: 8,
+  },  {
+    title: 'Paper Zoo',
+    client: 'Personal project',
+    kind: 'Poster series',
+    line: 'Animals cut from photos, printed as dots and stuck on crumpled paper. Rubber ducks that QUACK, QUACK, WHACK, and a club for scaredy cats.',
+    projectId: 16,
     pieces: [
-      { src: `${P}08-print-info/Covid Safety/06-covid-safety-personal__covid-01-prevent-transmission.png`, alt: 'Covid safety poster: "Prevent transmission of Covid-19" in yellow on cobalt, a single-line masked face.' },
-      { src: `${P}08-print-info/Covid Safety/06-covid-safety-personal__covid-02-clean-hands.png`, alt: 'Covid safety poster: "Clean your hands frequently", a line drawing of hands under a yellow tap.' },
-      { src: `${P}08-print-info/Covid Safety/06-covid-safety-personal__covid-03-cough-sneeze.png`, alt: 'Covid safety poster: "Cough or sneeze using a tissue or a bent elbow", a line figure into its elbow.' },
-      { src: `${P}08-print-info/Covid Safety/06-covid-safety-personal__covid-05-avoid-gatherings.png`, alt: 'Covid safety poster: "Avoid attending social gatherings", a row of line figures crossed out.' },
+      { src: `${P}13-paper-zoo/01.jpg`, alt: 'QUACK QUACK WHACK poster: halftone rubber ducks and ducklings cut out with white edges on blue crumpled paper.' },
+      { src: `${P}13-paper-zoo/02.jpg`, alt: 'Scaredy Cat Club poster: halftone black cats, one meowing, one arched, one on its back, on red crumpled paper.' },
     ],
   },
+
+
   {
-    title: 'Different by design',
-    client: 'Aloft, Marriott Hotels',
-    kind: 'Illustration series',
-    line: 'Musicians for a hotel that sells itself on music: each one cut out over blocks of the brand’s colours, each with its own line.',
+    title: 'Marriott, Aloft and Sheraton',
+    client: 'Hotels in Bangalore',
+    kind: 'Artwork for the walls',
+    line: 'Music on every wall: rock bands in watercolour and paint splashes, jazz greats cut out over blocks of colour, each one with its own line.',
     projectId: 3,
     pieces: [
       { src: `${P}03-marriott-aloft/Artwork/louis-armstrong-aloft.png`, alt: 'Louis Armstrong playing trumpet, notes flying out over blocks of red, yellow, green and blue.' },
       { src: `${P}03-marriott-aloft/Artwork/james-hetfield-aloft.png`, alt: 'James Hetfield with a guitar, cut out over pink, yellow and green blocks.' },
       { src: `${P}03-marriott-aloft/Artwork/kenny-g-quote-poster.png`, alt: 'Kenny G poster: a black and white saxophone silhouette with his quote in pink.' },
+      { src: `${P}03-marriott-aloft/Artwork/beatles-splash.png`, alt: 'The Beatles under bursts of bright paint splashes.' },
+      { src: `${P}03-marriott-aloft/Artwork/acdc-watercolour.png`, alt: 'AC/DC artwork, the band in grey washes with its name in red.' },
+      { src: `${P}03-marriott-aloft/Artwork/band-logos-wall.png`, alt: 'A wall of band and music logos in black on white.' },
+      { src: `${P}03-marriott-aloft/Artwork/jim-morrison-poster.png`, alt: 'Jim Morrison portrait in loose, colourful paint.' },
     ],
   },
   {
@@ -80,4 +71,28 @@ export const BEST_WORK = [
       { src: `${P}02-studio/13-others/02.jpg`, alt: 'Orange "Save the date" poster in heavy white type for a mixer at The Ferryman.' },
     ],
   },
-];
+  {
+    title: 'Afterglow',
+    client: 'Personal project',
+    kind: 'Poster series',
+    line: 'Six posters, six kinds of glow: mesh, chrome, riso, aura, stripes and synthwave.',
+    projectId: 14,
+    pieces: [
+      { src: `${P}11-afterglow/02.jpg`, alt: 'Chrome Dreams poster: liquid chrome type inside a holographic ring on black.' },
+      { src: `${P}11-afterglow/01.jpg`, alt: 'Soft Power poster: a tall italic serif over a grainy peach, lilac and blue mesh gradient.' },
+      { src: `${P}11-afterglow/06.jpg`, alt: 'HYD After Dark poster: neon type over a striped synthwave sun and a pink grid.' },
+      { src: `${P}11-afterglow/03.jpg`, alt: 'Riso Club poster: heavy type in pink over blue, on a halftone of dots.' },
+    ],
+  },  {
+    title: 'Prevent transmission',
+    client: 'Covid safety series',
+    kind: 'Illustration system',
+    line: 'Seven rules, one figure, one yellow. A single-line drawing does the explaining so the words can stay short.',
+    projectId: 8,
+    pieces: [
+      { src: `${P}08-print-info/Covid Safety/06-covid-safety-personal__covid-01-prevent-transmission.png`, alt: 'Covid safety poster: "Prevent transmission of Covid-19" in yellow on cobalt, a single-line masked face.' },
+      { src: `${P}08-print-info/Covid Safety/06-covid-safety-personal__covid-02-clean-hands.png`, alt: 'Covid safety poster: "Clean your hands frequently", a line drawing of hands under a yellow tap.' },
+      { src: `${P}08-print-info/Covid Safety/06-covid-safety-personal__covid-03-cough-sneeze.png`, alt: 'Covid safety poster: "Cough or sneeze using a tissue or a bent elbow", a line figure into its elbow.' },
+      { src: `${P}08-print-info/Covid Safety/06-covid-safety-personal__covid-05-avoid-gatherings.png`, alt: 'Covid safety poster: "Avoid attending social gatherings", a row of line figures crossed out.' },
+    ],
+  },];

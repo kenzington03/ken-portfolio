@@ -50,8 +50,8 @@ export const CASE_STUDIES = {
     role: 'Designer: artwork and environmental branding.',
     did: ['Artwork for the properties', 'Environmental graphics and supporting print'],
   },
-  '11-gradient-club': {
-    brief: 'A self-set brief, to play: six posters, and each one has to use a gradient a different way.',
+  '11-afterglow': {
+    brief: 'A self-set brief, to play: six posters, and each one has to glow a different way.',
     role: 'Concept, type and colour, on my own.',
     did: [
       'Soft Power: a grainy mesh of peach, lilac and sky behind a tall italic serif',
@@ -62,6 +62,17 @@ export const CASE_STUDIES = {
       'HYD After Dark: Hyderabad at night, in synthwave',
     ],
     results: [{ value: '6', label: 'posters, six styles' }],
+  },
+  '13-paper-zoo': {
+    brief: 'A self-set brief: make something that makes people laugh, in a cut-and-paste zine style.',
+    role: 'Concept, art direction and layout, on my own.',
+    did: [
+      'Cut animals out of photos and printed them as halftone dots',
+      'Pasted them on crumpled paper with white scissor-cut edges',
+      'QUACK, QUACK, WHACK!: rubber ducks and ducklings on riso blue',
+      'Scaredy Cat Club: black cats, hissing and flopping, on red',
+    ],
+    results: [{ value: '2', label: 'posters, more animals to come' }],
   },
   '12-kens-os': {
     brief: 'A portfolio people remember: one you play with, not one you scroll past.',
