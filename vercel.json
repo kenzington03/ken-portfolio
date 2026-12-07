@@ -130,6 +130,11 @@
       "source": "/work/gradient-club",
       "destination": "/work/afterglow",
       "permanent": true
+    },
+    {
+      "source": "/work/paper-zoo",
+      "destination": "/work/animal-idioms",
+      "permanent": true
     }
   ]
 }

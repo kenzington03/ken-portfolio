@@ -45,6 +45,7 @@ export const SECTION_IMAGE_MANIFEST = {
   },
   "03-marriott-aloft": {
     "Artwork": [
+      "hotel-logos.png",
       "acdc-watercolour.png",
       "band-logos-wall.png",
       "beatles-splash.png",

@@ -21,14 +21,16 @@ export const BEST_WORK = [
       { src: `${P}02-studio/01-momentum-2026/cover.jpg`, alt: 'Momentum 2026 step-and-repeat wall: the Momentum mark tiled over an orange ribbon.' },
     ],
   },  {
-    title: 'Paper Zoo',
+    title: 'Animal Idioms',
     client: 'Personal project',
     kind: 'Poster series',
-    line: 'Animals cut from photos, printed as dots and stuck on crumpled paper. Rubber ducks that QUACK, QUACK, WHACK, and a club for scaredy cats.',
+    line: 'Four animal sayings, taken literally: cut from photos, printed as dots and stuck on crumpled paper.',
     projectId: 16,
     pieces: [
-      { src: `${P}13-paper-zoo/01.jpg`, alt: 'QUACK QUACK WHACK poster: halftone rubber ducks and ducklings cut out with white edges on blue crumpled paper.' },
-      { src: `${P}13-paper-zoo/02.jpg`, alt: 'Scaredy Cat Club poster: halftone black cats, one meowing, one arched, one on its back, on red crumpled paper.' },
+      { src: `${P}13-animal-idioms/01.jpg`, alt: 'Get Your Ducks In A Row poster: rubber ducks and ducklings in a numbered row, cut out with white edges on blue crumpled paper.' },
+      { src: `${P}13-animal-idioms/02.jpg`, alt: 'Curiosity Didn’t Kill The Cat poster: halftone black cats, one meowing, one arched, one on its back, on red crumpled paper.' },
+      { src: `${P}13-animal-idioms/03.jpg`, alt: 'Every Dog Has Its Day poster: a halftone terrier with its tongue out on yellow crumpled paper.' },
+      { src: `${P}13-animal-idioms/04.jpg`, alt: 'Wild Goose Chase poster: halftone geese honking with wings spread on green crumpled paper.' },
     ],
   },
 
@@ -40,6 +42,7 @@ export const BEST_WORK = [
     line: 'Music on every wall: rock bands in watercolour and paint splashes, jazz greats cut out over blocks of colour, each one with its own line.',
     projectId: 3,
     pieces: [
+      { src: `${P}03-marriott-aloft/Artwork/hotel-logos.png`, alt: 'The Marriott, Aloft and Sheraton logos.' },
       { src: `${P}03-marriott-aloft/Artwork/louis-armstrong-aloft.png`, alt: 'Louis Armstrong playing trumpet, notes flying out over blocks of red, yellow, green and blue.' },
       { src: `${P}03-marriott-aloft/Artwork/james-hetfield-aloft.png`, alt: 'James Hetfield with a guitar, cut out over pink, yellow and green blocks.' },
       { src: `${P}03-marriott-aloft/Artwork/kenny-g-quote-poster.png`, alt: 'Kenny G poster: a black and white saxophone silhouette with his quote in pink.' },

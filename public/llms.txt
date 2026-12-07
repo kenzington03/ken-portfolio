@@ -8,7 +8,7 @@ The site is built as a macOS-style desktop (best on a laptop); phones get a one-
 
 - [Best Work](https://kennethnathanael.com/work/best-work): the pieces to see first, picked from every project
 - [Ken's OS](https://kennethnathanael.com/work/kens-os): this website, a portfolio built as a working macOS desktop and an iOS iPhone
-- [Paper Zoo](https://kennethnathanael.com/work/paper-zoo): a poster series, halftone animals cut out and stuck on crumpled paper
+- [Animal Idioms](https://kennethnathanael.com/work/animal-idioms): a poster series of animal sayings taken literally, halftone animals cut out and stuck on crumpled paper
 - [In-house Studio](https://kennethnathanael.com/work/studio): brand rollout, event identities and films, paid campaigns and social for a global IT services company
 - [Fluid AI](https://kennethnathanael.com/work/fluid-ai): brand identity, UI and merchandise for a Web3 liquidity platform
 - [Marriott, Aloft + Sheraton](https://kennethnathanael.com/work/marriott): music artwork and environmental graphics for Marriott, Aloft and Sheraton hotels in Bangalore

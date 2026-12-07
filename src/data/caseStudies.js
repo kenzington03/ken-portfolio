@@ -63,16 +63,18 @@ export const CASE_STUDIES = {
     ],
     results: [{ value: '6', label: 'posters, six styles' }],
   },
-  '13-paper-zoo': {
-    brief: 'A self-set brief: make something that makes people laugh, in a cut-and-paste zine style.',
+  '13-animal-idioms': {
+    brief: 'A self-set brief: take animal sayings literally and make people smile, in a cut-and-paste zine style.',
     role: 'Concept, art direction and layout, on my own.',
     did: [
       'Cut animals out of photos and printed them as halftone dots',
       'Pasted them on crumpled paper with white scissor-cut edges',
-      'QUACK, QUACK, WHACK!: rubber ducks and ducklings on riso blue',
-      'Scaredy Cat Club: black cats, hissing and flopping, on red',
+      'Get Your Ducks In A Row: rubber ducks and ducklings, numbered, on riso blue',
+      'Curiosity Didn’t Kill The Cat: black cats, hissing and flopping, on red',
+      'Every Dog Has Its Day: a terrier, tongue out, on yellow',
+      'Wild Goose Chase: honking geese, wings out, on green',
     ],
-    results: [{ value: '2', label: 'posters, more animals to come' }],
+    results: [{ value: '4', label: 'posters, four sayings' }],
   },
   '12-kens-os': {
     brief: 'A portfolio people remember: one you play with, not one you scroll past.',
