@@ -21,16 +21,16 @@ export const BEST_WORK = [
       { src: `${P}02-studio/01-momentum-2026/cover.jpg`, alt: 'Momentum 2026 step-and-repeat wall: the Momentum mark tiled over an orange ribbon.' },
     ],
   },  {
-    title: 'Literaly Animals',
+    title: 'Aminals',
     client: 'Personal project',
     kind: 'Poster series',
     line: 'Four animal sayings, taken literally: cut from photos, printed as dots and stuck on crumpled paper.',
     projectId: 16,
     pieces: [
-      { src: `${P}13-literaly-animals/01.jpg`, alt: 'Get Your Ducks In A Row poster: rubber ducks and ducklings in a numbered row, cut out with white edges on blue crumpled paper.' },
-      { src: `${P}13-literaly-animals/02.jpg`, alt: 'Curiosity Didn’t Kill The Cat poster: halftone black cats, one meowing, one arched, one on its back, on red crumpled paper.' },
-      { src: `${P}13-literaly-animals/03.jpg`, alt: 'Every Dog Has Its Day poster: a halftone terrier with its tongue out on yellow crumpled paper.' },
-      { src: `${P}13-literaly-animals/04.jpg`, alt: 'Wild Goose Chase poster: halftone geese honking with wings spread on green crumpled paper.' },
+      { src: `${P}13-aminals/01.jpg`, alt: 'Get Your Ducks In A Row poster: rubber ducks and ducklings in a numbered row, cut out with white edges on blue crumpled paper.' },
+      { src: `${P}13-aminals/02.jpg`, alt: 'Curiosity Didn’t Kill The Cat poster: halftone black cats, one meowing, one arched, one on its back, on red crumpled paper.' },
+      { src: `${P}13-aminals/03.jpg`, alt: 'Every Dog Has Its Day poster: a halftone terrier with its tongue out on yellow crumpled paper.' },
+      { src: `${P}13-aminals/04.jpg`, alt: 'Wild Goose Chase poster: halftone geese honking with wings spread on green crumpled paper.' },
     ],
   },
 

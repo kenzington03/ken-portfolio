@@ -27,8 +27,8 @@ export const projects = [
     client: 'Picked from every project',
     year: '2026',
     folder: '00-best-work',
-    logo: '/assets/projects/13-literaly-animals/01.jpg',
-    cover: '/assets/projects/13-literaly-animals/01.jpg',
+    logo: '/assets/projects/13-aminals/01.jpg',
+    cover: '/assets/projects/13-aminals/01.jpg',
     tags: ['branding', 'campaign', 'print', 'illustration'],
     description: 'The ideas I would show you first: an event identity, animal sayings taken literally, as cut-and-paste posters, music artwork for hotels, a poster, invitations, a series of glowing posters and an illustration system. Each one opens the project it comes from.',
     dateModified: '2026-11-11',
@@ -54,16 +54,16 @@ export const projects = [
 
   {
     id: 16,
-    slug: 'literaly-animals',
-    aliases: ['paper-zoo', 'animal-idioms'],
-    short: 'Literaly', // its label as an app on the phone
-    name: 'Literaly Animals',
+    slug: 'aminals',
+    aliases: ['paper-zoo', 'animal-idioms', 'literaly-animals'],
+    short: 'Aminals', // its label as an app on the phone
+    name: 'Aminals',
     category: 'Poster Series',
     client: 'Personal project',
     year: '2026',
-    folder: '13-literaly-animals',
-    logo: '/assets/projects/13-literaly-animals/cover.jpg',
-    cover: '/assets/projects/13-literaly-animals/cover.jpg',
+    folder: '13-aminals',
+    logo: '/assets/projects/13-aminals/cover.jpg',
+    cover: '/assets/projects/13-aminals/cover.jpg',
     tags: ['illustration', 'print'],
     description:
       'Four animal sayings, taken literally. Animals clipped out of photos, printed as dots and pasted onto crumpled paper: Get your ducks in a row, Curiosity didn’t kill the cat, Every dog has its day and Wild goose chase.',

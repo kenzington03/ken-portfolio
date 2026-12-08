@@ -218,7 +218,12 @@ export default function PhotoLibrary({ albums, defaultCols = 3, colSteps = [1, 3
               onClick={(e) => openAt(i, e.currentTarget)}
               aria-label={it.alt || it.caption}
             >
-              <img src={it.src} alt="" loading={i < 24 ? 'eager' : 'lazy'} decoding="async" draggable={false} style={it.pos || it.bg ? { objectPosition: it.pos, background: it.bg } : undefined} />
+              <img src={it.thumb || it.src} alt="" loading={i < 24 ? 'eager' : 'lazy'} decoding="async" draggable={false} style={it.pos || it.bg ? { objectPosition: it.pos, background: it.bg } : undefined} />
+              {it.video && (
+                <span className={styles.vidMark} aria-hidden>
+                  <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z" fill="currentColor" /></svg>
+                </span>
+              )}
               {faves.has(it.id) && <span className={styles.faveMark}>♥</span>}
             </button>
           ))}
@@ -264,6 +269,14 @@ function Viewer({ list, open, setIndex, thumbRect, onGone, close, chrome, setChr
   }, []);
   const { index } = open;
   const item = list[index];
+  // A video: plays (muted, as a phone does) once it is the one in view; a tap
+  // plays or pauses it; the speaker button turns the sound on.
+  const vid = useRef(null);
+  const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(true);
+  useEffect(() => {
+    setPaused(false);
+  }, [index]);
 
   // The track (swipe between photos), the dismiss (swipe down), the zoom.
   const tx = useMotionValue(0);
@@ -438,7 +451,12 @@ function Viewer({ list, open, setIndex, thumbRect, onGone, close, chrome, setChr
       } else {
         lastTap.current = now;
         setTimeout(() => {
-          if (lastTap.current === now) setChrome((c) => !c);
+          if (lastTap.current !== now) return;
+          const v = vid.current;
+          if (v && item?.video) {
+            if (v.paused) v.play().catch(() => {});
+            else v.pause();
+          } else setChrome((c) => !c);
         }, 290);
       }
       return;
@@ -479,13 +497,36 @@ function Viewer({ list, open, setIndex, thumbRect, onGone, close, chrome, setChr
               className={styles.slide}
               style={o === 0 ? { left: 0, x: fx, y: fy, scale: fs } : { left: o * (size.w + 16) }}
             >
-              <motion.img
-                src={it.src}
-                alt={it.alt || it.caption || ''}
-                draggable={false}
-                className={styles.photoImg}
-                style={o === 0 ? { scale: z, x: px, y: py } : undefined}
-              />
+              {it.video && o === 0 ? (
+                <motion.video
+                  ref={vid}
+                  src={it.video}
+                  poster={it.src}
+                  className={styles.photoImg}
+                  style={{ scale: z, x: px, y: py }}
+                  playsInline
+                  autoPlay
+                  loop
+                  muted={muted}
+                  preload="metadata"
+                  onPlay={() => setPaused(false)}
+                  onPause={() => setPaused(true)}
+                  aria-label={it.caption}
+                />
+              ) : (
+                <motion.img
+                  src={it.src}
+                  alt={it.alt || it.caption || ''}
+                  draggable={false}
+                  className={styles.photoImg}
+                  style={o === 0 ? { scale: z, x: px, y: py } : undefined}
+                />
+              )}
+              {it.video && o === 0 && paused && (
+                <span className={styles.playBig} aria-hidden>
+                  <svg width="30" height="30" viewBox="0 0 10 10"><path d="M2.5 1.2l6.3 3.8-6.3 3.8z" fill="currentColor" /></svg>
+                </span>
+              )}
             </motion.div>
           ))}
         </motion.div>
@@ -517,7 +558,7 @@ function Viewer({ list, open, setIndex, thumbRect, onGone, close, chrome, setChr
           {list.map((it, i) =>
             Math.abs(i - index) > 12 ? null : (
               <button key={it.id} type="button" className={`${styles.stripCell} ${i === index ? styles.stripOn : ''}`} onClick={() => i !== index && setIndex(i)} aria-label={`Photo ${i + 1}`}>
-                <img src={it.src} alt="" draggable={false} loading="lazy" />
+                <img src={it.thumb || it.src} alt="" draggable={false} loading="lazy" />
               </button>
             ),
           )}
@@ -526,6 +567,11 @@ function Viewer({ list, open, setIndex, thumbRect, onGone, close, chrome, setChr
           <button type="button" className={styles.round} onClick={() => item && share(item)} aria-label="Share">
             <Icon d={SHARE} />
           </button>
+          {item?.video && (
+            <button type="button" className={styles.round} onClick={() => setMuted((m) => !m)} aria-label={muted ? 'Sound on' : 'Sound off'} aria-pressed={!muted}>
+              <Icon d={muted ? 'M4 9h4l5-4v14l-5-4H4zM17 9l4 6M21 9l-4 6' : 'M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12'} />
+            </button>
+          )}
           <button type="button" className={`${styles.round} ${fave ? styles.faveOn : ''}`} onClick={() => item && toggleFave(item.id)} aria-label={fave ? 'Unfavourite' : 'Favourite'} aria-pressed={!!fave}>
             <Icon d={HEART} fill={fave ? 'currentColor' : 'none'} />
           </button>

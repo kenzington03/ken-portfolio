@@ -63,7 +63,7 @@ export const CASE_STUDIES = {
     ],
     results: [{ value: '6', label: 'posters, six styles' }],
   },
-  '13-literaly-animals': {
+  '13-aminals': {
     brief: 'A self-set brief: take animal sayings literally and make people smile, in a cut-and-paste zine style.',
     role: 'Concept, art direction and layout, on my own.',
     did: [

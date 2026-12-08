@@ -14,3 +14,6 @@ public/__tmp/
 
 # the 3D cat's Blender source and downloaded model zips (large; the site only needs public/cat3d/black_cat.glb)
 Cat/
+
+# Ken's raw photos and videos (the site serves optimised copies from public/assets/me/photos)
+/Photos/

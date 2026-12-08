@@ -132,13 +132,18 @@
       "permanent": true
     },
     {
+      "source": "/work/literaly-animals",
+      "destination": "/work/aminals",
+      "permanent": true
+    },
+    {
       "source": "/work/animal-idioms",
-      "destination": "/work/literaly-animals",
+      "destination": "/work/aminals",
       "permanent": true
     },
     {
       "source": "/work/paper-zoo",
-      "destination": "/work/literaly-animals",
+      "destination": "/work/aminals",
       "permanent": true
     }
   ]
