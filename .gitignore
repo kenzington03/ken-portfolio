@@ -12,8 +12,11 @@ awesome-ios-ui-master.zip
 # Ken's private photo boards: never published
 public/__tmp/
 
-# the 3D cat's Blender source and downloaded model zips (large; the site only needs public/cat3d/black_cat.glb)
-Cat/
+# the downloaded 3D cat model packs (a licensed download: not ours to republish).
+# The rest of Cat/ (scripts, the .blend, the 2D sources) is kept in git.
+/Cat/*.zip
 
-# Ken's raw photos and videos (the site serves optimised copies from public/assets/me/photos)
+# Ken's raw photos and videos, as they came off the phone (with GPS). The backup
+# in git is originals/photos: same pictures, full size, every bit of metadata
+# removed. The site serves small copies from public/assets/me/photos.
 /Photos/

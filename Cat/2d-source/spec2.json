@@ -1,0 +1,102 @@
+{
+ "idle": {
+  "fps": 15,
+  "loop": true,
+  "q": 74,
+  "speed": 1
+ },
+ "walk": {
+  "fps": 24,
+  "track": true,
+  "autoloop": [
+   0.9,
+   1.7
+  ],
+  "loopFrom": 0.8,
+  "loopTo": 4.3,
+  "q": 74,
+  "speed": 1.35
+ },
+ "run": {
+  "fps": 24,
+  "track": true,
+  "autoloop": [
+   0.45,
+   1.2
+  ],
+  "loopFrom": 0.6,
+  "loopTo": 2.9,
+  "q": 74,
+  "speed": 1.7
+ },
+ "jump": {
+  "fps": 24,
+  "airborne": true,
+  "q": 74,
+  "speed": 1
+ },
+ "stretch": {
+  "fps": 24,
+  "q": 74,
+  "speed": 1.25
+ },
+ "turn": {
+  "fps": 24,
+  "speed": 1.9,
+  "q": 74,
+  "normH": 1.18
+ },
+ "play": {
+  "src": "play2",
+  "fps": 24,
+  "speed": 1.2,
+  "q": 74
+ },
+ "sitdown": {
+  "fps": 24,
+  "speed": 1.5,
+  "q": 74
+ },
+ "sitidle": {
+  "fps": 15,
+  "loop": true,
+  "q": 74,
+  "speed": 1
+ },
+ "groom": {
+  "fps": 24,
+  "q": 74,
+  "speed": 1.15
+ },
+ "standup": {
+  "fps": 24,
+  "speed": 1.7,
+  "q": 74
+ },
+ "liedown": {
+  "fps": 24,
+  "speed": 1.35,
+  "q": 74
+ },
+ "sleep": {
+  "fps": 12,
+  "loop": true,
+  "q": 74,
+  "speed": 1
+ },
+ "wake": {
+  "fps": 24,
+  "speed": 1.4,
+  "q": 74
+ },
+ "scratch": {
+  "fps": 24,
+  "speed": 1.25,
+  "q": 74
+ },
+ "eat": {
+  "fps": 24,
+  "speed": 1.15,
+  "q": 74
+ }
+}

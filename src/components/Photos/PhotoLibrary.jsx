@@ -146,7 +146,7 @@ export default function PhotoLibrary({ albums, defaultCols = 3, colSteps = [1, 3
 
   const share = async (item) => {
     const url = new URL(item.share || item.src, window.location.origin).href;
-    const data = { title: item.caption || 'Ken’s photos', text: item.project ? `${item.project.name}, by Ken` : item.caption, url };
+    const data = { title: item.project ? item.project.name : 'Ken', text: item.project ? `${item.project.name}, by Ken` : 'From Ken’s portfolio', url };
     try {
       if (navigator.share) {
         await navigator.share(data);
@@ -487,7 +487,7 @@ function Viewer({ list, open, setIndex, thumbRect, onGone, close, chrome, setChr
   const fave = item && faves.has(item.id);
 
   return (
-    <div ref={box} className={styles.viewer} role="dialog" aria-modal="true" aria-label={item?.caption || 'Photo'}>
+    <div ref={box} className={styles.viewer} role="dialog" aria-modal="true" aria-label={item?.caption || item?.alt || 'Photo'}>
       <motion.div className={styles.viewerBg} style={{ opacity: fade }} />
       <div className={styles.stage} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onDoubleClick={(e) => e.preventDefault()}>
         <motion.div className={styles.track} style={{ x: tx }}>
@@ -511,7 +511,7 @@ function Viewer({ list, open, setIndex, thumbRect, onGone, close, chrome, setChr
                   preload="metadata"
                   onPlay={() => setPaused(false)}
                   onPause={() => setPaused(true)}
-                  aria-label={it.caption}
+                  aria-label={it.alt || it.caption}
                 />
               ) : (
                 <motion.img
@@ -537,7 +537,7 @@ function Viewer({ list, open, setIndex, thumbRect, onGone, close, chrome, setChr
           <Icon d={CHEV_L} />
         </button>
         <div className={styles.caption}>
-          <strong>{item?.caption}</strong>
+          {item?.caption && <strong>{item.caption}</strong>}
           {item?.sub && <span>{item.sub}</span>}
         </div>
         <span className={styles.counter}>

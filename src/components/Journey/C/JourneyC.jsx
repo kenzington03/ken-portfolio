@@ -1226,7 +1226,7 @@ function RiseWords({ text, reveal, className }) {
  * ('x': in from the right, out to the left) or vertical ('y': up from below,
  * out over the top).
  */
-function Panel({ progress, enter, exit, enterAxis = 'x', exitAxis = 'x', reduced, className = '', children, ...rest }) {
+function Panel({ progress, enter, exit, enterAxis = 'x', exitAxis = 'x', reveal, reduced, className = '', children, ...rest }) {
   // Gentle: the journey's glides already ease, and easing twice bunches the
   // whole move into the middle of the glide.
   const enterSpan = typeof enter === 'string' ? SPAN[enter] : enter;
@@ -1236,8 +1236,14 @@ function Panel({ progress, enter, exit, enterAxis = 'x', exitAxis = 'x', reduced
   const x = useTransform(progress, (v) => `${(enterAxis === 'x' ? (1 - tin(v)) * 100 : 0) - (exitAxis === 'x' ? tout(v) * 100 : 0)}%`);
   const y = useTransform(progress, (v) => `${(enterAxis === 'y' ? (1 - tin(v)) * 100 : 0) - (exitAxis === 'y' ? tout(v) * 100 : 0)}%`);
   // Reduced motion: no travel, panels simply swap. A 'fade' exit fades.
+  // `reveal`: a panel that waits under another (About under the hero) is not
+  // there at all until that one starts to leave; it fades in early in the
+  // move. Without it, Reduce Motion (or a visit back up to the hero) left
+  // About printed over the hero.
+  const shownBy = (v) => (reveal ? smooth01(within(v, [reveal[0], reveal[0] + (reveal[1] - reveal[0]) * 0.35])) : 1);
   const opacity = useTransform(progress, (v) => {
-    if (!reduced) return exitAxis === 'fade' ? 1 - tout(v) : 1;
+    if (!reduced) return (exitAxis === 'fade' ? 1 - tout(v) : 1) * shownBy(v);
+    if (reveal && within(v, reveal) <= 0.5) return 0;
     const a = enter ? within(v, enterSpan) : 1;
     const b = exit ? within(v, exitSpan) : 0;
     return a > 0.5 && b <= 0.5 ? 1 : 0;
@@ -1247,11 +1253,11 @@ function Panel({ progress, enter, exit, enterAxis = 'x', exitAxis = 'x', reduced
   useMotionValueEvent(progress, 'change', (v) => {
     const a = enter ? within(v, enterSpan) : 1;
     const b = exit ? within(v, exitSpan) : 0;
-    const off = a <= 0 || b >= 1;
+    const off = a <= 0 || b >= 1 || (reveal ? within(v, reveal) <= 0 : false);
     setOffstage((cur) => (cur === off ? cur : off));
   });
   return (
-    <motion.div className={`${styles.panel} ${className}`} style={reduced ? { opacity } : exitAxis === 'fade' ? { x, y, opacity } : { x, y }} hidden={offstage} aria-hidden={offstage || undefined} {...rest}>
+    <motion.div className={`${styles.panel} ${className}`} style={reduced ? { opacity } : exitAxis === 'fade' || reveal ? { x, y, opacity } : { x, y }} hidden={offstage} aria-hidden={offstage || undefined} {...rest}>
       {children}
     </motion.div>
   );
@@ -2770,7 +2776,7 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
 
             {/* About does not move: it is on the same sheet as the hero, and
                 waits for the ball (each of its bounces brings a piece). */}
-            <Panel progress={progress} exit={ABOUT_OUT} exitAxis="fade" reduced={reduced} className={`${styles.aboutPanel} ${wide ? styles.aboutWide : ''}`} aria-label="About">
+            <Panel progress={progress} exit={ABOUT_OUT} exitAxis="fade" reveal={SPAN['hero>ab']} reduced={reduced} className={`${styles.aboutPanel} ${wide ? styles.aboutWide : ''}`} aria-label="About">
               <MePanel instant={aboutInstant} wide={wide} />
             </Panel>
 

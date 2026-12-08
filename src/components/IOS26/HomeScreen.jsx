@@ -47,16 +47,28 @@ export default function HomeScreen({ locked = false, under = false, reveal = 0, 
   const [page, setPage] = useState(HOME_INDEX);
   const drag = useRef(null);
   const dragged = useRef(false);
+  const veil = useRef(null);
+
+  // The Today view and the App Library sit on a dimmed wallpaper, and it dims
+  // with the finger, as on an iPhone: half way across, half dimmed. (Set
+  // straight on the element: no re-render per frame.)
+  const dim = useCallback((el) => {
+    if (!veil.current || !el?.clientWidth) return;
+    const f = el.scrollLeft / el.clientWidth;
+    const k = Math.max(Math.min(1, Math.max(0, f - (LIBRARY - 1))), Math.min(1, Math.max(0, HOME_INDEX - f)));
+    veil.current.style.opacity = k.toFixed(3);
+  }, []);
 
   const onScroll = useCallback(() => {
     const el = pager.current;
     if (!el) return;
+    dim(el);
     const p = Math.round(el.scrollLeft / el.clientWidth);
     setPage((cur) => {
       if (cur !== p) onPage?.(p);
       return p;
     });
-  }, [pager, onPage]);
+  }, [pager, onPage, dim]);
 
   // A mouse can't swipe, so the lab and desktop drag the page (a finger scrolls
   // natively). Only a mostly-horizontal drag counts (a pull down is Search), and
@@ -101,7 +113,8 @@ export default function HomeScreen({ locked = false, under = false, reveal = 0, 
     el.style.scrollSnapType = 'none';
     el.scrollLeft = HOME_INDEX * el.clientWidth;
     el.style.scrollSnapType = '';
-  }, [locked, pager]);
+    dim(el);
+  }, [locked, pager, dim]);
   const homeAt = page >= HOME_INDEX && page < LIBRARY;
 
   // While the lock screen is being dragged up, the icons fade and scale in
@@ -112,6 +125,7 @@ export default function HomeScreen({ locked = false, under = false, reveal = 0, 
       className={`${styles.home} ${locked ? styles.homeLocked : ''} ${under ? styles.under : ''}`}
       style={revealing ? { opacity: reveal, transform: `scale(${0.94 + 0.06 * reveal})`, transition: 'none' } : undefined}
     >
+      <div ref={veil} className={styles.pageVeil} aria-hidden />
       <div
         ref={pager}
         className={styles.pager}

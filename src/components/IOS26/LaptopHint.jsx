@@ -56,7 +56,11 @@ export default function LaptopHint({ phase, onSeeWork }) {
     if (state || phase !== 'intro') return undefined;
     let id;
     const arm = () => {
-      id = setTimeout(() => setWhich((w) => w || 'first'), 3200);
+      // Not over the loader or the name landing: once the hero has had a
+      // moment, and only if they are still on it.
+      id = setTimeout(() => {
+        if (window.scrollY < window.innerHeight * 0.5) setWhich((w) => w || 'first');
+      }, 7500);
     };
     if (document.readyState === 'complete') arm();
     else window.addEventListener('load', arm, { once: true });
@@ -72,7 +76,9 @@ export default function LaptopHint({ phase, onSeeWork }) {
     if (which !== 'first' || folded) return undefined;
     const from = window.scrollY;
     const on = () => {
-      if (Math.abs(window.scrollY - from) > window.innerHeight * 0.75) setFolded(true);
+      // (Dec 2026: no pill any more; it sat on the headlines. Moving on
+      // is a no, for now: the iPhone asks once more.)
+      if (Math.abs(window.scrollY - from) > window.innerHeight * 0.75) quietNo();
     };
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
@@ -80,7 +86,8 @@ export default function LaptopHint({ phase, onSeeWork }) {
 
   // Past the story with the card still up: fold it, so it never sits on the phone.
   useEffect(() => {
-    if (which === 'first' && phase !== 'intro') setFolded(true);
+    if (which === 'first' && phase !== 'intro') quietNo();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, which]);
 
   // 2. The iPhone is up and its notification has landed: ask once more, only
@@ -99,6 +106,14 @@ export default function LaptopHint({ phase, onSeeWork }) {
       setState('done');
     }
   }, [phase, which]);
+
+  // Scrolled past, unanswered: put away, counted as a first no.
+  function quietNo() {
+    write('dismissed');
+    setState('dismissed');
+    setWhich(null);
+    setFolded(false);
+  }
 
   const dismiss = () => {
     track('laptop_nudge_dismiss', { which });

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Sitting cat lab</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; min-height: 100vh; background: #1b1b1f; color: #ddd; font: 14px system-ui, sans-serif; display: grid; grid-template-columns: 1fr 260px; }
+      body.light { background: #ecece8; color: #222; }
+      main { display: grid; place-items: end center; padding: 0 0 4vh; min-height: 100vh; position: relative; overflow: hidden; }
+      canvas { height: 88vh; width: auto; aspect-ratio: 641 / 1158; display: block; }
+      aside { padding: 20px; display: grid; gap: 8px; align-content: start; background: rgba(128,128,128,.12); }
+      button { padding: 10px 12px; border-radius: 10px; border: 1px solid #8884; background: #8882; color: inherit; font: inherit; cursor: pointer; }
+      h1 { font-size: 15px; margin: 0 0 6px; }
+      p { opacity: .7; margin: 8px 0 0; line-height: 1.4; }
+    </style>
+  </head>
+  <body>
+    <main><canvas id="cat"></canvas></main>
+    <aside>
+      <h1>Sitting cat</h1>
+      <button data-a="poke">Pet him (click)</button>
+      <button data-a="blink">Blink</button>
+      <button data-a="slow">Slow blink</button>
+      <button data-a="ear">Flick ears</button>
+      <button data-a="swish">Swish tail</button>
+      <button data-a="whisk">Twitch whiskers</button>
+      <button data-a="purr">Purr</button>
+      <button data-a="startle">Startle</button>
+      <button data-a="drop">Drop in</button>
+      <button data-a="carry">Pick up / put down</button>
+      <button data-a="bg">Light / dark room</button>
+      <p>Move the pointer: he follows it with his head.</p>
+    </aside>
+    <script type="module" src="/src/sitcatlab/main.js"></script>
+  </body>
+</html>
