@@ -34,6 +34,12 @@ const DOCK_PRIMARY = [
     appId: 'contact',
     src: '/assets/macos26/contacts.webp',
     action: 'app',
+  },  {
+    id: 'photos',
+    label: 'Photos',
+    appId: 'photos',
+    src: '/assets/icons/dock-photos.webp',
+    action: 'app',
   },
 ];
 

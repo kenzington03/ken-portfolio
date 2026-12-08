@@ -27,10 +27,10 @@ export const projects = [
     client: 'Picked from every project',
     year: '2026',
     folder: '00-best-work',
-    logo: '/assets/projects/13-animal-idioms/01.jpg',
-    cover: '/assets/projects/13-animal-idioms/01.jpg',
+    logo: '/assets/projects/13-literaly-animals/01.jpg',
+    cover: '/assets/projects/13-literaly-animals/01.jpg',
     tags: ['branding', 'campaign', 'print', 'illustration'],
-    description: 'The ideas I would show you first: an event identity, animal idioms as cut-and-paste posters, music artwork for hotels, a poster, invitations, a series of glowing posters and an illustration system. Each one opens the project it comes from.',
+    description: 'The ideas I would show you first: an event identity, animal sayings taken literally, as cut-and-paste posters, music artwork for hotels, a poster, invitations, a series of glowing posters and an illustration system. Each one opens the project it comes from.',
     dateModified: '2026-11-11',
   },
   // The fun side (Dec 2026: the work read as too corporate): the site
@@ -54,16 +54,16 @@ export const projects = [
 
   {
     id: 16,
-    slug: 'animal-idioms',
-    aliases: ['paper-zoo'],
-    short: 'Idioms', // its label as an app on the phone
-    name: 'Animal Idioms',
+    slug: 'literaly-animals',
+    aliases: ['paper-zoo', 'animal-idioms'],
+    short: 'Literaly', // its label as an app on the phone
+    name: 'Literaly Animals',
     category: 'Poster Series',
     client: 'Personal project',
     year: '2026',
-    folder: '13-animal-idioms',
-    logo: '/assets/projects/13-animal-idioms/cover.jpg',
-    cover: '/assets/projects/13-animal-idioms/cover.jpg',
+    folder: '13-literaly-animals',
+    logo: '/assets/projects/13-literaly-animals/cover.jpg',
+    cover: '/assets/projects/13-literaly-animals/cover.jpg',
     tags: ['illustration', 'print'],
     description:
       'Four animal sayings, taken literally. Animals clipped out of photos, printed as dots and pasted onto crumpled paper: Get your ducks in a row, Curiosity didn’t kill the cat, Every dog has its day and Wild goose chase.',

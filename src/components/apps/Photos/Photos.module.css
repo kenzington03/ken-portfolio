@@ -1,0 +1,28 @@
+.win {
+  position: relative;
+  height: 100%;
+  padding-top: 10px;
+  background: #1c1c1e;
+  color: #fff;
+}
+
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  z-index: 60;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgba(40, 40, 44, 0.92);
+  color: #fff;
+  font: 600 13px/1 -apple-system, sans-serif;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  pointer-events: none;
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.toastOn {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}

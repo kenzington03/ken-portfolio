@@ -132,8 +132,13 @@
       "permanent": true
     },
     {
+      "source": "/work/animal-idioms",
+      "destination": "/work/literaly-animals",
+      "permanent": true
+    },
+    {
       "source": "/work/paper-zoo",
-      "destination": "/work/animal-idioms",
+      "destination": "/work/literaly-animals",
       "permanent": true
     }
   ]

@@ -8,6 +8,8 @@ import AppTile from './AppTile.jsx';
 import Nav from './Nav.jsx';
 import { usePhone } from './PhoneContext.js';
 import { photos, usePhotos } from './photosStore.js';
+import PhotoLibrary from '../Photos/PhotoLibrary.jsx';
+import { PHOTO_ALBUMS } from '../../data/photos.js';
 import styles from './screens.module.css';
 
 /* The screens that do real things: Camera, Photos, Safari, Settings,
@@ -241,86 +243,24 @@ export function CameraApp() {
 export function PhotosApp() {
   const { openApp, toast, pushSub, back } = usePhone();
   const mine = usePhotos();
-  const [view, setViewRaw] = useState(null); // an item of mine, open full screen
-  // Opening one is a step: Back (or a swipe from the left edge) closes it first.
-  const openRef = useRef(false);
-  const setView = (v) => {
-    if (!pushSub) return setViewRaw(v);
-    if (v) {
-      setViewRaw(v);
-      if (!openRef.current) {
-        openRef.current = true;
-        pushSub(() => {
-          openRef.current = false;
-          setViewRaw(null);
-        });
-      }
-    } else if (openRef.current) {
-      openRef.current = false;
-      back();
-    }
-    return undefined;
-  };
-  const work = useMemo(() => {
-    const out = [];
-    BEST_WORK.forEach((b) => {
-      const p = getProjectById(b.projectId);
-      b.pieces.forEach((pc) => out.push({ src: pc.src, alt: pc.alt, slug: p?.slug, name: p?.name }));
-    });
-    projects.forEach((p) => out.push({ src: getProjectCoverUrl(p), alt: p.name, slug: p.slug, name: p.name }));
-    const seen = new Set();
-    return out.filter((i) => (seen.has(i.src) ? false : seen.add(i.src)));
-  }, []);
-  const remove = (id) => {
-    photos.remove(id);
-    setView(null);
-    toast('Deleted');
-  };
+  // What was taken in the Camera this visit comes first, as on a phone.
+  const albums = useMemo(() => {
+    const recents = mine
+      .filter((i) => i.kind !== 'video')
+      .map((i) => ({ id: `cam-${i.id}`, src: i.url, alt: 'Your photo', caption: 'Your photo', sub: 'This visit only, never uploaded', share: null }));
+    return recents.length ? [{ id: 'recents', label: 'Recents', items: recents }, ...PHOTO_ALBUMS] : PHOTO_ALBUMS;
+  }, [mine]);
   return (
     <div className={styles.screen}>
-      <Nav label="Home" />
-      <div className={styles.scroll}>
-        <div className={styles.largeTitle}>Library</div>
-        {mine.length > 0 && (
-          <>
-            <div className={styles.photosHead}>Recents</div>
-            <div className={styles.photosGrid}>
-              {mine.map((i) => (
-                <button key={i.id} type="button" className={styles.photo} onClick={() => setView(i)} aria-label={i.kind === 'video' ? 'Video' : 'Photo'}>
-                  <img src={i.poster || i.url} alt="" />
-                  {i.kind === 'video' && <span className={styles.vidBadge}>▶</span>}
-                </button>
-              ))}
-            </div>
-            <div className={styles.photosNote}>Photos you take here stay in this visit only. Nothing is uploaded or saved.</div>
-          </>
-        )}
-        <div className={styles.photosHead}>Ken's work</div>
-        <div className={styles.photosGrid}>
-          {work.map((i) => (
-            <button key={i.src} type="button" className={styles.photo} onClick={() => i.slug && openApp({ appKey: `project-${i.slug}`, label: i.name })} aria-label={i.alt}>
-              <img src={i.src} alt="" loading="lazy" decoding="async" />
-            </button>
-          ))}
-        </div>
-        <div className={styles.photosFoot}>
-          {mine.length + work.length} Photos
-          <small>Tap one of Ken's to open its project</small>
-        </div>
-      </div>
-      {view && (
-        <div className={styles.viewer} onClick={() => setView(null)}>
-          {view.kind === 'video' ? <video src={view.url} controls playsInline autoPlay loop onClick={(e) => e.stopPropagation()} /> : <img src={view.url} alt="Your photo" />}
-          <div className={styles.viewerBar} onClick={(e) => e.stopPropagation()}>
-            <button type="button" className={styles.pill} onClick={() => setView(null)}>
-              Done
-            </button>
-            <button type="button" className={`${styles.pill} ${styles.danger}`} onClick={() => remove(view.id)} aria-label="Delete">
-              <Glyph name="trash" size={18} />
-            </button>
-          </div>
-        </div>
-      )}
+      <PhotoLibrary
+        albums={albums}
+        defaultCols={3}
+        colSteps={[1, 3, 5, 8]}
+        header={<Nav label="Home" />}
+        toast={toast}
+        step={pushSub ? { push: pushSub, pop: back } : null}
+        onOpenProject={(p) => openApp({ appKey: `project-${p.slug}`, label: p.name })}
+      />
     </div>
   );
 }

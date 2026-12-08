@@ -15,6 +15,7 @@ const APP_LABELS = {
   pdfviewer: 'Resume',
   projectviewer: 'Project',
   trash: 'Trash',
+  photos: 'Photos',
   claude: 'Claude, Ask me about Ken',
   systempreferences: 'System Settings',
 };

@@ -23,6 +23,7 @@ const EmptyFolder = lazy(() => import('../components/apps/EmptyFolder/EmptyFolde
 const AdobeApp = lazy(() => import('../components/apps/AdobeApp/AdobeApp.jsx'));
 const GetInfo = lazy(() => import('../components/apps/GetInfo/GetInfo.jsx'));
 const Toothless = lazy(() => import('../components/apps/Toothless/Toothless.jsx'));
+const Photos = lazy(() => import('../components/apps/Photos/Photos.jsx'));
 
 const APP_REGISTRY = {
   // About and Contact are one card now: Ken in the Mac's Contacts.
@@ -34,6 +35,7 @@ const APP_REGISTRY = {
   pdfviewer: { title: 'Resume', component: PDFViewer, size: { width: 680, height: 560 }, fill: { maxWidth: 900 } },
   projectviewer: { title: 'Project', component: ProjectViewer, size: { width: 920, height: 720 }, fill: true },
   trash: { title: 'Trash', component: Trash, size: { width: 760, height: 460 } },
+  photos: { title: 'Photos', component: Photos, size: { width: 980, height: 640 }, roomy: true },
   claude: { title: 'Ask about Ken', component: ClaudeFaq, size: { width: 720, height: 560 } },
   flappybird: { title: 'Flappy Bird', component: FlappyBird, size: { width: 400, height: 580 } },
   chromedino: { title: 'New Tab', component: ChromeDino, size: { width: 680, height: 320 } },
