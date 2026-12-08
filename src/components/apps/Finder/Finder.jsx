@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { FINDER_CATEGORIES, projects, getProjectCoverUrl } from '../../../data/projects.js';
 import { getTagLabel, getTagColor } from '../../../data/tags.js';
 import { filterProjects } from '../../../utils/projectFilters.js';
+import { INDUSTRIES, inIndustry } from '../../../data/industries.js';
 import { getOriginFromEvent } from '../../../utils/animationOrigin.js';
 import {
   IconFolder,
@@ -35,6 +36,8 @@ export default function Finder() {
 
   const [selectedId, setSelectedId] = useState(null);
   const [search, setSearch] = useState('');
+  // By industry: food and drink, hotels, corporate and tech, just for fun.
+  const [industry, setIndustry] = useState('all');
   // Grid first: the work should be visible the moment the folder opens.
   const [view, setView] = useState('grid');
   const [historyIndex, setHistoryIndex] = useState(0);
@@ -49,8 +52,8 @@ export default function Finder() {
       filterProjects(projects, {
         ...filterState,
         search,
-      }),
-    [filterState, search]
+      }).filter((p) => inIndustry(p, industry)),
+    [filterState, search, industry]
   );
 
   const openProjectItem = (project, event) => {
@@ -189,6 +192,20 @@ export default function Finder() {
               />
             </div>
           </div>
+        </div>
+        <div className={styles.industries} role="tablist" aria-label="Work by industry">
+          {[{ id: 'all', label: 'All work' }, ...INDUSTRIES].map((it) => (
+            <button
+              key={it.id}
+              type="button"
+              role="tab"
+              aria-selected={industry === it.id}
+              className={`${styles.industry} ${industry === it.id ? styles.industryOn : ''}`}
+              onClick={() => setIndustry(it.id)}
+            >
+              {it.label}
+            </button>
+          ))}
         </div>
         {hasActiveFilters && (
           <div className={styles.filterStrip}>

@@ -93,6 +93,37 @@
   user-select: none;
 }
 
+.industries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 12px 10px;
+  flex-shrink: 0;
+}
+
+.industry {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--mac-separator, rgba(127, 127, 127, 0.28));
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: 500 12.5px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.industry:hover {
+  background: rgba(127, 127, 127, 0.12);
+}
+
+.industryOn,
+.industryOn:hover {
+  border-color: transparent;
+  background: var(--mac-accent, #0a84ff);
+  color: #fff;
+}
+
 .filterStrip {
   display: flex;
   flex-wrap: wrap;
