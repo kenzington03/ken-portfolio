@@ -1,5 +1,5 @@
 // The iPhone in three dimensions: a real model of the 17 Pro Max in a studio,
-// finished in space black to match the bezel it hands over to.
+// finished in silver to match the bezel it hands over to.
 //
 // World units are CSS pixels and the front glass rests on z = 0, so when the
 // phone faces us it lies exactly over the flat phone that replaces it.
@@ -17,14 +17,15 @@ const RIM = 9; // the bezel art's margin around the body, in its own units
 const MODEL = { w: 0.0776, h: 0.163, front: 0.0045, back: -0.0045 }; // metres
 const D = 1500; // the camera's distance, px
 
-// Space black, not the model's orange.
+// Silver, not the model's orange: the flat phone it hands over to wears the
+// silver bezel, and silver reads on the dark room where black did not.
 const FINISH = {
-  'Metal Body': { color: 0x3b3c41, metalness: 1, roughness: 0.32 },
-  'Metal Camera Frame': { color: 0x45464c, metalness: 1, roughness: 0.26 },
-  'Plastic Body Antena': { color: 0x2a2b2f, metalness: 0.2, roughness: 0.55 },
-  'Frosted Glass': { color: 0x1f2024, metalness: 0.15, roughness: 0.42 },
-  'Frosted Glass Tint': { color: 0x1f2024 },
-  'Glass Camera Control': { color: 0x2c2d32 },
+  'Metal Body': { color: 0xaeb2b8, metalness: 1, roughness: 0.24 },
+  'Metal Camera Frame': { color: 0xbcc0c5, metalness: 1, roughness: 0.2 },
+  'Plastic Body Antena': { color: 0xa9acb2, metalness: 0.2, roughness: 0.5 },
+  'Frosted Glass': { color: 0xa7abb1, metalness: 0.35, roughness: 0.38 },
+  'Frosted Glass Tint': { color: 0xa7abb1 },
+  'Glass Camera Control': { color: 0xb9bcc1 },
   Display: { color: 0x020203, roughness: 0.12, metalness: 0 },
 };
 

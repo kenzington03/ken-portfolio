@@ -115,8 +115,22 @@ export default function IOS26Phone({
   const [searchOpen, setSearchOpen] = useState(false);
   const [switcher, setSwitcher] = useState(false);
   const [recents, setRecents] = useState([]);
-  const [activeApp, setActiveApp] = useState(null);
-  const [appClose, setAppClose] = useState(0);
+  // The open apps, oldest first: an app opened from inside another slides in
+  // over it, and Back slides it away to the one under it (a breadcrumb).
+  const [apps, setApps] = useState([]);
+  const appsRef = useRef(apps);
+  appsRef.current = apps;
+  const appSeq = useRef(0);
+  const poppedApps = useRef(0); // app entries the browser's Back already took
+  const activeApp = apps[apps.length - 1] || null;
+  /** The app on top closes (its own animation); the one under it shows again. */
+  const closeTop = useCallback(() => {
+    setApps((a) => {
+      if (!a.length) return a;
+      const t = a[a.length - 1];
+      return [...a.slice(0, -1), { ...t, closeReq: (t.closeReq || 0) + 1 }];
+    });
+  }, []);
   const [tutorial, setTutorial] = useState(false);
   const [tutorialMode, setTutorialMode] = useState('howto');
   const [depth, setDepth] = useState(0);
@@ -201,10 +215,11 @@ export default function IOS26Phone({
     else if (kind === 'tutorial') setTutorial(false);
     else if (kind === 'sub') subCbs.current.pop()?.();
     else if (kind === 'app') {
+      poppedApps.current += 1;
       setSwitcher(false);
-      setAppClose((n) => n + 1);
+      closeTop();
     }
-  }, []);
+  }, [closeTop]);
 
   useEffect(() => {
     if (inert) return undefined;
@@ -338,40 +353,59 @@ export default function IOS26Phone({
       }
       if (!app.appKey) return;
       track('phone_open_app', { app: app.appKey });
-      // The layer it was opened from becomes the app's history entry.
-      if (top() === 'switcher') {
-        setSwitcher(false);
-        popEntry(); // the app's own entry is under it
-      } else if (['folder', 'cc', 'search'].includes(top())) {
-        setFolderKey(null);
-        setCcOpen(false);
-        setSearchOpen(false);
-        replaceTop('app');
-      } else if (top() !== 'app') {
-        push('app');
-      }
       // Opened by its key alone (Control Center, a notification, the lock
       // screen's camera): the tile is the app's own, from the home screen.
       const known = ALL_APPS.find((a) => a.appKey === app.appKey);
       const full = known ? { ...known, ...app } : app;
       setRecents((r) => [recentOf(full), ...r.filter((x) => x.appKey !== full.appKey)].slice(0, 8));
       setAppDrag(0);
-      setActiveApp({
+      const running = appsRef.current.filter((a) => !a.closeReq);
+      const entry = {
         ...full,
+        key: (appSeq.current += 1),
         rect: rectOf(el),
         // the tile that grows into the app
         imgSrc: full.icon ? ICON(full.icon) : full.imgSrc,
         style: full.custom ? CUSTOM_BG[full.custom] : full.style || (full.icon || full.live ? '#fff' : '#1c1c1e'),
-      });
+      };
+      // The same app again (a link back to where they came from): go back to it.
+      if (running.length > 1 && running[running.length - 2].appKey === full.appKey && top() === 'app') {
+        window.history.back();
+        return;
+      }
+      if (top() === 'switcher') {
+        // From the switcher: that app, in place of the one that was open.
+        setSwitcher(false);
+        popEntry(); // the app's own entry is under it
+        if (!running.length) push('app');
+        setApps(running.length ? [...running.slice(0, -1), entry] : [entry]);
+        return;
+      }
+      const over = running.length > 0;
+      if (['folder', 'cc', 'search'].includes(top())) {
+        // The layer it was opened from becomes the app's history entry.
+        setFolderKey(null);
+        setCcOpen(false);
+        setSearchOpen(false);
+        replaceTop('app');
+      } else {
+        push('app');
+      }
+      setApps((a) => [...a.filter((x) => !x.closeReq), { ...entry, pushed: over }]);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [rectOf, push, replaceTop, popEntry, searchOpen],
   );
 
-  const appClosed = () => {
-    setActiveApp(null);
+  const appClosed = (key) => {
+    setApps((a) => a.filter((x) => x.key !== key));
     setAppDrag(0);
     setAppLive(false);
+    // Closed by the browser's Back: its entry is already gone.
+    if (poppedApps.current > 0) {
+      poppedApps.current -= 1;
+      return;
+    }
     // The app's entry, and a page open inside it, go in one step.
     let n = 0;
     while (top() === 'sub' || top() === 'app') {
@@ -424,8 +458,13 @@ export default function IOS26Phone({
     setSearchOpen(false);
     setSwitcher(false);
     setTutorial(false);
-    if (activeApp) setAppClose((c) => c + 1);
-    pagerRef.current?.scrollTo({ left: HOME_INDEX * pagerRef.current.clientWidth, behavior: 'smooth' });
+    // Every app goes: the ones under the top at once, the top one into its icon.
+    // The home screen stays on the page they left it on, as on an iPhone.
+    poppedApps.current = 0;
+    if (appsRef.current.length) {
+      setApps((a) => a.slice(-1));
+      closeTop();
+    }
   };
 
   /* ───── gestures on the screen itself: swipe up to unlock (anywhere), pull
@@ -515,7 +554,7 @@ export default function IOS26Phone({
     setDragY(0);
     if (!s.moved) {
       // a tap on the indicator
-      if (appVisible) setAppClose((n) => n + 1);
+      if (appVisible) back();
       else if (layerOpen) back();
       else if (unlocked) onScreenChange?.('lock');
       return;
@@ -525,7 +564,7 @@ export default function IOS26Phone({
       setAppLive(false);
       if (s.dy < -60) {
         // a flick goes home; pulling up and holding opens the switcher
-        if (v < -0.45 || s.dy < -300) setAppClose((n) => n + 1);
+        if (v < -0.45 || s.dy < -300) goHome();
         else openSwitcher();
       } else setAppDrag(0);
       return;
@@ -565,7 +604,8 @@ export default function IOS26Phone({
       theme,
       setTheme: (t) => onThemeChange?.(t),
       openApp: (a) => open(a, null),
-      close: () => setAppClose((n) => n + 1),
+      // The app's own Back / Done: it closes, back to where it was opened from.
+      close: closeTop,
       showTutorial: () => {
         setTutorialMode('howto');
         setTutorial(true);
@@ -589,7 +629,7 @@ export default function IOS26Phone({
       },
       back,
     }),
-    [back, theme, onThemeChange, open, push, wallpaper, setWallpaper, brightness, net, toast, fullscreen, isFs, onExit],
+    [back, closeTop, theme, onThemeChange, open, push, wallpaper, setWallpaper, brightness, net, toast, fullscreen, isFs, onExit],
   );
 
   /* ───── screen ───── */
@@ -649,7 +689,17 @@ export default function IOS26Phone({
             transition: appLive ? 'none' : 'transform 300ms cubic-bezier(0.32, 0.72, 0, 1), border-radius 300ms, opacity 220ms',
           }}
         >
-          <AppSheet app={activeApp} onClose={appClosed} closeRequest={appClose} />
+          {apps.map((a, i) => (
+            <AppSheet
+              key={a.key}
+              app={a}
+              onClose={() => appClosed(a.key)}
+              closeRequest={a.closeReq || 0}
+              pushed={!!a.pushed}
+              under={i < apps.length - 1 && !apps[i + 1].closeReq}
+              backLabel={a.pushed && i > 0 ? apps[i - 1].label : null}
+            />
+          ))}
         </div>
 
         <Switcher
@@ -659,7 +709,7 @@ export default function IOS26Phone({
           onOpen={(a) => (a.appKey === activeApp?.appKey ? closeLayer('switcher', () => setSwitcher(false)) : open(a, null))}
           onClose={(a) => {
             setRecents((r) => r.filter((x) => x.appKey !== a.appKey));
-            if (a.appKey === activeApp?.appKey) setAppClose((n) => n + 1);
+            if (a.appKey === activeApp?.appKey) goHome();
           }}
           onDismiss={() => {
             setRecents([]);
@@ -708,7 +758,7 @@ export default function IOS26Phone({
   const stage = (
     <div className={styles.stage} style={{ transform: `scale(${scale})` }}>
       <div className={styles.deviceBox}>{body}</div>
-      <img className={styles.bezel} src={`${A}/bezel-17pro-dark.webp`} alt="" draggable={false} />
+      <img className={styles.bezel} src={`${A}/bezel-17pro-silver.webp`} alt="" draggable={false} />
     </div>
   );
 
@@ -718,6 +768,9 @@ export default function IOS26Phone({
         {/* The shadow is its own box, never a `filter` on the phone: in Safari a
             filtered ancestor switches off every backdrop-filter inside it (all the
             glass). */}
+        {/* The room lifts from the story's black to slate once the phone is
+            in hand, so the silver phone and its edges read against it. */}
+        <div aria-hidden className={styles.room} />
         <div aria-hidden style={{ position: 'absolute', left: g.left + g.w * 0.03, top: g.top + g.h * 0.02, width: g.w * 0.94, height: g.h * 0.96, borderRadius: g.w * 0.13, boxShadow: '0 30px 50px rgba(0,0,0,0.6)' }} />
         <div style={{ position: 'absolute', left: g.left, top: g.top, width: g.w, height: g.h }}>{stage}</div>
       </div>

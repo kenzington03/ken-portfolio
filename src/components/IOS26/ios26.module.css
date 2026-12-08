@@ -772,3 +772,29 @@
   white-space: nowrap;
 }
 .libraryEmpty { margin: 24px 4px; color: rgba(255, 255, 255, 0.6); font: 400 15px/20px var(--ios-font); }
+
+/* The room around the phone on a phone: slate, lit from above, fading in from
+   the story's black so the hand-over never flashes. */
+.room {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(70% 55% at 50% 38%, #3a4152 0%, transparent 72%),
+    linear-gradient(180deg, #262a35 0%, #171a22 100%);
+  animation: roomIn 900ms ease 250ms both;
+}
+
+@keyframes roomIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room {
+    animation: none;
+  }
+}

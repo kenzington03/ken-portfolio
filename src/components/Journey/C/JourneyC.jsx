@@ -1676,6 +1676,10 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
   // Phones: how far into the iPhone ending (0..1). The logo rests on the dark
   // screen until it lights up; the bar and links step aside as the phone grows.
   const phoneP = useMotionValue(0);
+  const phonePlayRef = useRef(null); // plays the iPhone ending (PhoneEnding)
+  // Once the iPhone is on its way, the "Swipe up" hint has done its job.
+  const [phoneGoing, setPhoneGoing] = useState(false);
+  useMotionValueEvent(phoneP, 'change', (v) => setPhoneGoing(v > 0.005));
   const chromeOut = useTransform(phoneP, (v) => 1 - within(v, [0.04, 0.2]));
   // Faded out is gone: no invisible buttons over the phone.
   const chromeHit = useTransform(chromeOut, (v) => (v < 0.05 ? 'hidden' : 'visible'));
@@ -1926,7 +1930,8 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
       if (runwayRef.current && !phone && use3DRef.current) list.push({ id: 'mac', y: runAt(REVEAL_END), ms: 1900 });
       // Phones: the iPhone ending's own stops. The Mac has none: from the
       // closed laptop, one scroll (or a click) opens it and goes in.
-      if (runwayRef.current && phone) PHONE_STOPS.forEach((t, i) => list.push({ id: `chapter${i}`, y: runAt(t), ms: 2400 }));
+      // (Phones: none. From the logo, one swipe plays the whole iPhone ending
+      // on a clock, see goTo; a stop half way made it stop and start.)
       return list;
     };
     const glide = (y, ms, via, path, ease = sineInOut) => {
@@ -2001,6 +2006,19 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
         const end = runAt(1);
         if (end == null) return;
         step = -1;
+        if (phone && phonePlayRef.current) {
+          // The iPhone ending plays by itself, the page held where it is: the
+          // phone rises, takes the logo, turns and lights, in one movement.
+          gliding = true;
+          clearTimeout(settleTimer);
+          cancelRef.current?.();
+          cancelRef.current = () => {};
+          phonePlayRef.current(() => {
+            gliding = false;
+            window.scrollTo(0, end + 2);
+          });
+          return;
+        }
         glide(end + 2, msOverride ?? OPEN_MS);
         return;
       }
@@ -2805,13 +2823,13 @@ export default function JourneyC({ mode = 'open', active = true, onReachScreen, 
         </div>
         {phone ? (
           <Suspense fallback={<div ref={runwayRef} style={{ position: 'relative', height: '300vh', marginTop: '-100vh', pointerEvents: 'none' }} aria-hidden />}>
-            <PhoneEnding onReach={onReachScreen} innerRef={runwayRef} progressOut={phoneP} />
+            <PhoneEnding onReach={onReachScreen} innerRef={runwayRef} progressOut={phoneP} playRef={phonePlayRef} />
           </Suspense>
         ) : !flat && <div ref={runwayRef} className={styles.runway} aria-hidden />}
       </div>
 
       {/* At the end of the story only: the ball does the asking before that. */}
-      <div className={`${styles.idleHint} ${idle && endOn && !revealed && !contactOpen ? styles.idleHintOn : ''}`} aria-hidden>
+      <div className={`${styles.idleHint} ${idle && endOn && !revealed && !contactOpen && !phoneGoing ? styles.idleHintOn : ''}`} aria-hidden>
         <span>{phone ? 'Swipe up' : 'Scroll down'}</span>
         <i style={phone ? { rotate: '180deg' } : undefined} />
       </div>

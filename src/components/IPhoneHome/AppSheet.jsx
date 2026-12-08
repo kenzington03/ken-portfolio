@@ -11,7 +11,7 @@ import SpotifyApp from './SpotifyApp.jsx';
 import { Brief } from '../Brief/BriefSheet.jsx';
 import { paletteStyle, readPalette } from '../Journey/C/palette.js';
 import { SCREENS, DARK_SCREENS } from '../IOS26/screens.jsx';
-import { usePhone } from '../IOS26/PhoneContext.js';
+import { PhoneContext, usePhone } from '../IOS26/PhoneContext.js';
 import AppTile from '../IOS26/AppTile.jsx';
 import styles from './AppSheet.module.css';
 
@@ -439,17 +439,25 @@ function HomeIndicator({ tone, onClose }) {
   );
 }
 
-export default function AppSheet({ app, onClose, closeRequest = 0 }) {
-  const { theme, pushSub, back } = usePhone();
+// An app opened from inside another app slides in from the right, over it,
+// and slides back out on Back, as a page does in iOS.
+const SLIDE = { type: 'tween', duration: 0.42, ease: [0.32, 0.72, 0, 1] };
+
+export default function AppSheet({ app, onClose, closeRequest = 0, pushed = false, under = false, backLabel = null }) {
+  const phone = usePhone();
+  const { theme, pushSub, back } = phone;
   // Reduce Motion: no zoom out of the icon, the app simply fades in and out.
   const reduced = useReducedMotion();
   const [shown, setShown] = useState(null);
   const [closing, setClosing] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
+  const scroller = useRef(null);
+  const [far, setFar] = useState(false); // scrolled well down: the Top button shows
   // A project opened inside an app is a step of its own: Back (the button, or
   // a swipe from the left edge) goes back to the list, not out of the app.
   const openProject = (p) => {
     setSelectedProject(p);
+    scroller.current?.scrollTo({ top: 0 });
     pushSub?.(() => setSelectedProject(null));
   };
 
@@ -458,7 +466,9 @@ export default function AppSheet({ app, onClose, closeRequest = 0 }) {
     setShown(app);
     setClosing(false);
     setSelectedProject(null);
-  }, [app]);
+    // (its key, when it has one: the phone hands a new object to close it)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app?.key ?? app]);
 
   // The phone asks it to close (Home / Back / the browser's Back): it closes the
   // same way a swipe would, so there is one animation, not a cut.
@@ -478,6 +488,13 @@ export default function AppSheet({ app, onClose, closeRequest = 0 }) {
   if (!shown) return null;
 
   const close = () => setClosing(true);
+  // One step back: out of a project to its list, else out of the app (to the
+  // app it was opened from, or home). Through the phone's history when there is
+  // one, so the browser's Back and this never disagree.
+  const goBack = () => {
+    if (selectedProject) return pushSub ? back() : setSelectedProject(null);
+    return pushSub ? phone.close() : close();
+  };
   const appKey = shown.appKey;
   const immersive = IMMERSIVE.has(appKey);
   const Screen = !selectedProject ? SCREENS[appKey] : null;
@@ -536,11 +553,17 @@ export default function AppSheet({ app, onClose, closeRequest = 0 }) {
 
   return (
     <motion.div
-      className={`${styles.app} ${themed ? styles.appThemed : !Screen && tone === 'dark' ? styles.appLight : ''}`}
+      className={`${styles.app} ${pushed ? styles.appPushed : ''} ${themed ? styles.appThemed : !Screen && tone === 'dark' ? styles.appLight : ''}`}
       style={Screen ? { background: DARK_SCREENS.has(appKey) ? '#000' : 'var(--ios-bg)' } : appKey === 'spotify' ? { background: '#1f1f1f' } : undefined}
-      initial={reduced ? { opacity: 0 } : { clipPath: clip }}
-      animate={reduced ? { opacity: closing ? 0 : 1 } : { clipPath: closing ? clip : 'inset(0px 0px 0px 0px round 0px)' }}
-      transition={reduced ? { duration: 0.2 } : SPRING}
+      initial={reduced ? { opacity: 0 } : pushed ? { x: '100%' } : { clipPath: clip, x: '0%' }}
+      animate={
+        reduced
+          ? { opacity: closing ? 0 : 1 }
+          : pushed
+            ? { x: closing ? '100%' : under ? '-28%' : '0%' }
+            : { clipPath: closing ? clip : 'inset(0px 0px 0px 0px round 0px)', x: under ? '-28%' : '0%' }
+      }
+      transition={reduced ? { duration: 0.2 } : { ...SPRING, x: SLIDE }}
       onAnimationComplete={() => {
         if (closing) {
           setShown(null);
@@ -550,8 +573,10 @@ export default function AppSheet({ app, onClose, closeRequest = 0 }) {
       }}
       role="dialog"
       aria-modal="true"
+      aria-hidden={under || undefined}
       aria-label={shown.label}
     >
+      <PhoneContext.Provider value={backLabel ? { ...phone, backLabel } : phone}>
       <motion.div
         className={styles.appBody}
         initial={reduced ? false : { scale: 0.9, opacity: 0 }}
@@ -582,20 +607,55 @@ export default function AppSheet({ app, onClose, closeRequest = 0 }) {
             <header className={styles.nav}>
               {/* Always a way back on the screen itself: to the list when a project is
                   open inside an app, otherwise home. */}
-              <button type="button" className={styles.back} onClick={() => (selectedProject ? (pushSub ? back() : setSelectedProject(null)) : close())}>
+              <button type="button" className={styles.back} onClick={goBack}>
                 <svg width="12" height="20" viewBox="0 0 12 20" fill="none" aria-hidden>
                   <path d="M10 2L2 10l8 8" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
-                {selectedProject ? shown.label : 'Home'}
+                {selectedProject ? shown.label : backLabel || 'Home'}
               </button>
               <h1 className={styles.largeTitle}>{title}</h1>
             </header>
-            <div className={styles.contentArea}>{content}</div>
+            <div
+              ref={scroller}
+              className={styles.contentArea}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                // well down, but not at the end, where the buttons below take over
+                const f = el.scrollTop > el.clientHeight * 1.2 && el.scrollTop + el.clientHeight < el.scrollHeight - 170;
+                if (f !== far) setFar(f);
+              }}
+            >
+              {content}
+              {/* the end of the page: back up, or back to where they came from */}
+              <div className={styles.endNav}>
+                <button type="button" className={styles.endBtn} onClick={() => scroller.current?.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })}>
+                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden><path d="M7 12V2M2.5 6.5L7 2l4.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  Back to top
+                </button>
+                <button type="button" className={styles.endBtn} onClick={goBack}>
+                  <svg width="9" height="14" viewBox="0 0 12 20" fill="none" aria-hidden><path d="M10 2L2 10l8 8" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  {selectedProject ? `Back to ${shown.label}` : backLabel ? `Back to ${backLabel}` : 'Back to Home'}
+                </button>
+              </div>
+            </div>
+            <button
+              type="button"
+              className={`${styles.topPill} ${far ? styles.topPillOn : ''}`}
+              tabIndex={far ? 0 : -1}
+              aria-hidden={!far}
+              onClick={() => scroller.current?.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })}
+            >
+              <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden><path d="M7 12V2M2.5 6.5L7 2l4.5 4.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              Top
+            </button>
           </>
         )}
       </motion.div>
 
+      </PhoneContext.Provider>
+
       {/* The icon itself, filling the frame as it opens and as it closes. */}
+      {!pushed && (
       <motion.div
         className={styles.appIcon}
         style={{ background: shown.cover ? `center / cover url("${shown.cover}")` : shown.style || '#1c1c1e' }}
@@ -612,7 +672,16 @@ export default function AppSheet({ app, onClose, closeRequest = 0 }) {
           </motion.div>
         )}
       </motion.div>
+      )}
 
+      {/* the app under the one on top, dimmed, as iOS does behind a pushed page */}
+      <motion.div
+        aria-hidden
+        style={{ position: 'absolute', inset: 0, background: '#000', pointerEvents: under ? 'auto' : 'none', zIndex: 5 }}
+        initial={false}
+        animate={{ opacity: under ? 0.25 : 0 }}
+        transition={SLIDE}
+      />
     </motion.div>
   );
 }

@@ -8,7 +8,7 @@
 // place, so you are inside it.
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { motion, useAnimationFrame, useMotionValueEvent, useScroll, useTransform } from 'framer-motion';
+import { animate, motion, useAnimationFrame, useMotionValue, useMotionValueEvent, useScroll, useTransform } from 'framer-motion';
 import IOS26Phone from '../../IOS26/IOS26Phone.jsx';
 import { deviceFit, INSET_X, INSET_Y, SCREEN_H, SCREEN_W, ROOM } from '../../IOS26/geometry.js';
 import { useTheme } from '../../IOS26/theme.js';
@@ -33,14 +33,48 @@ const TURN = [0.52, 0.78]; // the half-turn to the screen
 const SWAP = [0.768, 0.78]; // facing us: the flat phone takes its place
 const WAKE = [0.78, 0.815]; // the screen lights
 const HANDOFF = 0.82; // the live phone takes over
+// Played, not scrolled: from the logo to the lit screen in one go. Scroll on a
+// phone stutters (the finger, momentum, Safari's bars coming and going), so the
+// journey hands this part a clock instead (see play below).
+const PLAY_S = 3.2;
 
 
-export default function PhoneEnding({ onReach, innerRef, progressOut }) {
+export default function PhoneEnding({ onReach, innerRef, progressOut, playRef }) {
   const ref = useRef(null);
   const done = useRef(false);
   const [theme] = useTheme();
   const [g, setG] = useState(() => deviceFit());
-  const { scrollYProgress: q } = useScroll({ target: ref, offset: ['start start', 'end end'] });
+  const { scrollYProgress: scrolled } = useScroll({ target: ref, offset: ['start start', 'end end'] });
+  // Where the ending is: the scroll's, until it is played; then the clock's.
+  const played = useMotionValue(-1);
+  const q = useTransform([scrolled, played], ([s, p]) => (p >= 0 ? p : s));
+  const playing = useRef(null);
+  useEffect(() => {
+    if (!playRef) return undefined;
+    playRef.current = (done) => {
+      if (playing.current) return;
+      const from = Math.max(0, Math.min(scrolled.get(), HANDOFF));
+      played.set(from);
+      const end = HANDOFF + 0.004;
+      // From the start: the rise, a short beat as the logo goes in, then the
+      // turn, timed as one movement (no long hold on the back). Each stage
+      // eases itself (RISE, TURN...), so the clock runs straight.
+      const fromStart = from < RISE[0] + 0.01;
+      playing.current = animate(played, fromStart ? [from, RISE[1], TURN[0], end] : end, {
+        duration: fromStart ? PLAY_S : PLAY_S * ((HANDOFF - from) / HANDOFF),
+        times: fromStart ? [0, 0.4, 0.58, 1] : undefined,
+        ease: 'linear',
+        onComplete: () => {
+          playing.current = null;
+          done?.();
+        },
+      });
+    };
+    return () => {
+      playRef.current = null;
+      playing.current?.stop();
+    };
+  }, [playRef, played, scrolled]);
 
   useLayoutEffect(() => {
     const on = () => setG(deviceFit());
@@ -118,6 +152,10 @@ export default function PhoneEnding({ onReach, innerRef, progressOut }) {
       aria-label="Open the iPhone"
       // "Open the iPhone": a tap on it does, gliding on to where it lights up.
       onClick={() => {
+        if (playRef?.current) {
+          playRef.current();
+          return;
+        }
         const el = ref.current;
         if (el) window.scrollTo({ top: el.getBoundingClientRect().bottom + window.scrollY - window.innerHeight, behavior: 'smooth' });
       }}

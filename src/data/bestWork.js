@@ -42,8 +42,8 @@ export const BEST_WORK = [
     line: 'Music on every wall: rock bands in watercolour and paint splashes, jazz greats cut out over blocks of colour, each one with its own line.',
     projectId: 3,
     pieces: [
-      { src: `${P}03-marriott-aloft/Artwork/hotel-logos.png`, alt: 'The Marriott, Aloft and Sheraton logos.' },
       { src: `${P}03-marriott-aloft/Artwork/louis-armstrong-aloft.png`, alt: 'Louis Armstrong playing trumpet, notes flying out over blocks of red, yellow, green and blue.' },
+      { src: `${P}03-marriott-aloft/Artwork/hotel-logos.png`, alt: 'The Marriott, Aloft and Sheraton logos.' },
       { src: `${P}03-marriott-aloft/Artwork/james-hetfield-aloft.png`, alt: 'James Hetfield with a guitar, cut out over pink, yellow and green blocks.' },
       { src: `${P}03-marriott-aloft/Artwork/kenny-g-quote-poster.png`, alt: 'Kenny G poster: a black and white saxophone silhouette with his quote in pink.' },
       { src: `${P}03-marriott-aloft/Artwork/beatles-splash.png`, alt: 'The Beatles under bursts of bright paint splashes.' },

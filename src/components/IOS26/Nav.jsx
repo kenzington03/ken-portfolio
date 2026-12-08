@@ -9,12 +9,12 @@ const Chevron = () => (
 
 /** The bar under the status bar: a back link (home) on the left. */
 export default function Nav({ label = 'Home', right }) {
-  const { close } = usePhone();
+  const { close, backLabel } = usePhone();
   return (
     <div className={styles.nav}>
       <button type="button" className={styles.back} onClick={close}>
         <Chevron />
-        {label}
+        {backLabel || label}
       </button>
       {right}
     </div>
