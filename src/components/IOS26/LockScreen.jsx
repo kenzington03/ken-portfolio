@@ -131,7 +131,7 @@ export default function LockScreen({
       <div className={styles.lockClock}>{time}</div>
 
       <div className={styles.lockWidgets}>
-        <div className={styles.wTable}>
+        <div className={styles.wTable} role="button" tabIndex={0} aria-label="About Ken" style={{ cursor: 'pointer' }} onClick={() => onNotifTap?.({ appKey: 'about', label: 'About', custom: 'contacts' })}>
           <div className={styles.wTableHead}>
             {kit ? <Glyph name="sun" size={17} /> : <Glyph name="heart" size={15} />}
             <span>{kit ? '72º' : 'Ken'}</span>
@@ -140,8 +140,8 @@ export default function LockScreen({
           <div className={styles.wTableRow}>{kit ? 'H:88º L:64º' : '10+ years'}</div>
         </div>
         <div className={styles.wRight}>
-          <div className={styles.wCircle}>{kit ? <Gauge value={67} lo={50} hi={78} /> : <Gauge value={dDay} lo={1} hi={dMonthLen} />}</div>
-          <div className={styles.wCircle}>
+          <div className={styles.wCircle} role="button" tabIndex={0} aria-label="Calendar" style={{ cursor: 'pointer' }} onClick={() => onNotifTap?.({ appKey: 'calendar', label: 'Calendar' })}>{kit ? <Gauge value={67} lo={50} hi={78} /> : <Gauge value={dDay} lo={1} hi={dMonthLen} />}</div>
+          <div className={styles.wCircle} role="button" tabIndex={0} aria-label="Resume" style={{ cursor: 'pointer' }} onClick={() => onNotifTap?.({ appKey: 'resume', label: 'Resume' })}>
             <div className={styles.wStack}>
               <span>{kit ? '8:29' : '10+'}</span>
               <small>{kit ? 'PM' : 'YRS'}</small>

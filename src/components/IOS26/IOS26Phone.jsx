@@ -603,7 +603,7 @@ export default function IOS26Phone({
     () => ({
       theme,
       setTheme: (t) => onThemeChange?.(t),
-      openApp: (a) => open(a, null),
+      openApp: (a, el) => open(a, el || null),
       // The app's own Back / Done: it closes, back to where it was opened from.
       close: closeTop,
       showTutorial: () => {
@@ -643,6 +643,12 @@ export default function IOS26Phone({
       onPointerMove={onMove}
       onPointerUp={onUp}
       onPointerCancel={onUp}
+      // Android (and desktop right-click) open the browser's own menu on a long
+      // press: "Download image", "Open in new tab". On a phone it breaks the
+      // spell, and a held swipe triggers it by accident. Fields keep theirs.
+      onContextMenu={(e) => {
+        if (!e.target.closest?.('input, textarea, [contenteditable="true"]')) e.preventDefault();
+      }}
     >
       {/* Reduce Motion (the visitor's own setting): overlays fade, nothing slides or zooms. */}
       <MotionConfig reducedMotion="user">

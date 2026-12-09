@@ -8,7 +8,7 @@ import styles from './overlays.module.css';
 
 /* Search: pull down on the home screen. Finds any app, game or project;
    Siri Suggestions are the apps worth opening first. */
-const SUGGESTED = ['about', 'resume', 'design', 'work'];
+const SUGGESTED = ['about', 'resume', 'design', 'photos'];
 
 /* A folder in the results looks like the folder on the home screen: the glass
    tile with its first nine apps. */

@@ -48,7 +48,7 @@ function portraitFrame(video, w, h) {
 }
 
 export function CameraApp() {
-  const { close, toast } = usePhone();
+  const { close, toast, openApp } = usePhone();
   const all = usePhotos();
   const v1 = useRef(null);
   const v2 = useRef(null);
@@ -225,7 +225,17 @@ export function CameraApp() {
           ))}
         </div>
         <div className={styles.shutterRow}>
-          <div key={popId} className={`${styles.thumb} ${popId ? styles.thumbPop : ''}`} style={{ backgroundImage: `url("${thumb}")` }} aria-label={`${all.length} taken`} />
+          <button
+            key={popId}
+            type="button"
+            className={`${styles.thumb} ${popId ? styles.thumbPop : ''}`}
+            style={{ backgroundImage: `url("${thumb}")` }}
+            aria-label={all.length ? `Open the last ${last.kind === 'video' ? 'video' : 'photo'} (${all.length} taken)` : 'Open Photos'}
+            disabled={recording > 0}
+            // As on an iPhone: the last shot opens full screen, over the Camera;
+            // closing it comes straight back here. Nothing taken yet: the library.
+            onClick={(e) => openApp(all.length ? { appKey: 'photos', label: 'Photos', icon: 'photos', focus: 'camera' } : { appKey: 'photos', label: 'Photos', icon: 'photos' }, e.currentTarget)}
+          />
           <button type="button" className={`${styles.shutter} ${mode === 'video' ? styles.shutterVideo : ''} ${recording ? styles.shutterRec : ''}`} onClick={shutter} aria-label={mode === 'video' ? (recording ? 'Stop recording' : 'Record') : 'Take photo'} />
           <button type="button" className={styles.flip} onClick={flip} aria-label="Flip camera">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -240,14 +250,24 @@ export function CameraApp() {
 
 /* ───────────────────────── Photos ───────────────────────── */
 
-export function PhotosApp() {
-  const { openApp, toast, pushSub, back } = usePhone();
+export function PhotosApp({ app }) {
+  const { openApp, toast, pushSub, back, close } = usePhone();
   const mine = usePhotos();
-  // What was taken in the Camera this visit comes first, as on a phone.
+  // Opened from the Camera's thumbnail: straight into the last shot.
+  const fromCamera = app?.focus === 'camera' && mine.length > 0;
+  // What was taken in the Camera this visit comes first, as on a phone:
+  // photos and videos, kept in memory only.
   const albums = useMemo(() => {
-    const recents = mine
-      .filter((i) => i.kind !== 'video')
-      .map((i) => ({ id: `cam-${i.id}`, src: i.url, alt: 'Your photo', caption: 'Your photo', sub: 'This visit only, never uploaded', share: null }));
+    const recents = mine.map((i) => ({
+      id: `cam-${i.id}`,
+      src: i.poster || i.url,
+      thumb: i.poster || i.url,
+      video: i.kind === 'video' ? i.url : undefined,
+      alt: i.kind === 'video' ? 'Your video' : 'Your photo',
+      caption: '',
+      sub: '',
+      local: true,
+    }));
     return recents.length ? [{ id: 'recents', label: 'Recents', items: recents }, ...PHOTO_ALBUMS] : PHOTO_ALBUMS;
   }, [mine]);
   return (
@@ -256,9 +276,12 @@ export function PhotosApp() {
         albums={albums}
         defaultCols={3}
         colSteps={[1, 3, 5, 8]}
-        header={<Nav label="Home" />}
+        header={<Nav label={fromCamera ? 'Camera' : 'Home'} />}
         toast={toast}
-        step={pushSub ? { push: pushSub, pop: back } : null}
+        startAlbum={app?.focus === 'work' ? 'work' : mine.length ? 'recents' : 'all'}
+        startOpen={fromCamera}
+        onViewerGone={fromCamera ? close : undefined}
+        step={pushSub && !fromCamera ? { push: pushSub, pop: back } : null}
         onOpenProject={(p) => openApp({ appKey: `project-${p.slug}`, label: p.name })}
       />
     </div>
@@ -364,7 +387,7 @@ export function RemindersApp() {
   const left = TODO.filter((t) => !done[t.id]).length;
   return (
     <div className={`${styles.screen} ${styles.reminders}`}>
-      <Nav label="Lists" />
+      <Nav label="Home" />
       <div className={styles.scroll}>
         <div className={styles.largeTitle} style={{ color: 'var(--ios-orange)' }}>
           Next steps
@@ -416,7 +439,7 @@ export function WalletApp() {
             <div className={styles.passRow}>
               <div>
                 <small>EMAIL</small>
-                {EMAIL}
+                <a href={`mailto:${EMAIL}`} style={{ color: 'inherit', textDecoration: 'none' }}>{EMAIL}</a>
               </div>
               <div>
                 <small>BASED IN</small>

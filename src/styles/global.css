@@ -86,6 +86,14 @@ body,
   overscroll-behavior-x: none;
 }
 
+/* Outside the scroll intro the page never moves: no pull-to-refresh or
+   overscroll glow on Android when a swipe on the phone (Search, Control
+   Center, a sheet) runs past its end. */
+html:not(.intro-scroll),
+html:not(.intro-scroll) body {
+  overscroll-behavior: none;
+}
+
 /* Scroll intro: the page itself scrolls (the OS never does). */
 html.intro-scroll,
 html.intro-scroll body,

@@ -102,13 +102,13 @@ export { EMAIL, INSTAGRAM, LINKEDIN };
 /* Lock screen notifications. They are the site talking: tap one and it opens
    the app it came from. */
 export const NOTIFICATIONS = [
-  { id: 'n1', title: 'Photos', body: 'Ken shared his work with you. Tap to look.', time: 'now', icon: 'photos', folder: 'work' },
+  { id: 'n1', title: 'Photos', body: 'Ken shared his work with you. Tap to look.', time: 'now', icon: 'photos', appKey: 'photos', label: 'Photos', focus: 'work' },
   { id: 'n2', title: 'Messages', body: 'Ken: Thanks for stopping by.', time: '1m ago', icon: 'messages', appKey: 'imessage', stack: true },
 ];
 
 /** Every app, for Search: the grid, the dock, the games and each project. */
 export const ALL_APPS = [
   ...HOME_PAGES.flat().filter((a) => !a.folder),
-  ...DOCK.filter((a) => a.appKey),
+  ...DOCK.filter((a) => a.appKey || a.action), // Phone too: Search finds it
   ...FOLDERS.play.apps,
 ];

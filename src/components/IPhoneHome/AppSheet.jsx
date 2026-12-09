@@ -170,10 +170,46 @@ function ResumeContent() {
 
 /* ─── Contact content ─── */
 function ContactContent() {
+  const { openApp } = usePhone();
+  const extra = [
+    { label: 'WhatsApp', sub: 'Quickest reply', tile: { custom: 'whatsapp' }, onClick: () => openApp({ appKey: 'link-whatsapp', label: 'WhatsApp' }) },
+    { label: 'Call', sub: '+91 72046 62258', tile: { icon: 'phone' }, href: 'tel:+917204662258' },
+    { label: 'Book a call', sub: '30 minutes, your time', tile: { live: 'calendar' }, href: 'https://cal.com/kenneth-nathanael-hymjak/30min', ext: true },
+    { label: 'Instagram', sub: '@nathanaelkenneth', tile: { custom: 'instagram' }, onClick: () => openApp({ appKey: 'link-instagram', label: 'Instagram' }) },
+  ];
+  const chev = (
+    <svg className={styles.chevron} width="7" height="11" viewBox="0 0 7 11" fill="none">
+      <path d="M1 1l5 4.5L1 10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+    </svg>
+  );
   return (
     <div className={styles.scrollContent}>
+      <div className={styles.contactLink} style={{ alignItems: 'flex-start', cursor: 'default', marginBottom: 20 }}>
+        <div className={styles.contactIcon} style={{ background: '#0a84ff', fontWeight: 700, color: '#fff', fontSize: 13 }}>KN</div>
+        <div>
+          <p className={styles.contactLinkLabel}>Ken · New</p>
+          <p className={styles.contactLinkSub}>Got a project, or just want to say hi? Pick whatever's easiest below and I'll get back to you fast.</p>
+        </div>
+      </div>
       <p className={styles.contactIntro}>Let's work together</p>
       <div className={styles.contactLinks}>
+        {extra.map((x) => {
+          const inner = (
+            <>
+              <div className={styles.contactIcon} style={{ background: 'none', overflow: 'hidden' }}><AppTile app={x.tile} /></div>
+              <div>
+                <p className={styles.contactLinkLabel}>{x.label}</p>
+                <p className={styles.contactLinkSub}>{x.sub}</p>
+              </div>
+              {chev}
+            </>
+          );
+          return x.href ? (
+            <a key={x.label} href={x.href} className={styles.contactLink} {...(x.ext ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{inner}</a>
+          ) : (
+            <button key={x.label} type="button" onClick={x.onClick} className={styles.contactLink} style={{ width: '100%', border: 0, font: 'inherit', textAlign: 'left', color: 'inherit', cursor: 'pointer' }}>{inner}</button>
+          );
+        })}
         <a href="mailto:kennethnathanael@gmail.com" className={styles.contactLink}>
           <div className={styles.contactIcon} style={{ background: 'linear-gradient(135deg,#0ea5e9,#0284c7)' }}>
             <svg width="20" height="15" viewBox="0 0 20 15" fill="none">
@@ -212,23 +248,25 @@ function ContactContent() {
 
 /* ─── iMessage content ─── */
 function IMessageContent() {
+  const { openApp } = usePhone();
   const [draft, setDraft] = useState('');
 
   const onSend = (e) => {
     e.preventDefault();
     const trimmed = draft.trim();
     if (!trimmed) return;
-    window.location.href = `mailto:kennethnathanael@gmail.com?subject=${encodeURIComponent('Hey Ken 👋')}&body=${encodeURIComponent(trimmed)}`;
+    // A text, as Messages would send: the phone's own Messages app, to Ken.
+    window.location.href = `sms:+917204662258?&body=${encodeURIComponent(trimmed)}`;
     setDraft('');
   };
 
   return (
     <div className={styles.imessageWrap}>
       <div className={styles.imessageThread}>
-        <div className={styles.imessageContact}>
+        <button type="button" className={styles.imessageContact} onClick={() => openApp({ appKey: 'about', label: 'About', custom: 'contacts' })} aria-label="Ken's contact card" style={{ border: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer', width: '100%' }}>
           <div className={styles.imessageAvatar}>KN</div>
-          <p className={styles.imessageContactName}>Ken Nathanael</p>
-        </div>
+          <p className={styles.imessageContactName}>Ken Nathanael ›</p>
+        </button>
         <span className={styles.imessageTimestamp}>iMessage</span>
         <div className={styles.imessageRow}>
           <div className={styles.imessageBubbleIn}>Hey! 👋 Thanks for stopping by my portfolio.</div>
@@ -516,7 +554,7 @@ export default function AppSheet({ app, onClose, closeRequest = 0, pushed = fals
   let content = null;
   let title = shown.label;
   if (Screen) {
-    content = <Screen />;
+    content = <Screen app={shown} />;
   } else if (selectedProject) {
     content = <ProjectDetail project={selectedProject} />;
     title = selectedProject.name;

@@ -30,9 +30,9 @@ const HEART = 'M12 20s-7-4.4-9.2-8.6C1.2 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.1
 const CHEV_L = 'M15 4l-8 8 8 8';
 const CHEV_R = 'M9 4l8 8-8 8';
 
-export default function PhotoLibrary({ albums, defaultCols = 3, colSteps = [1, 3, 5, 8], onOpenProject, toast, step, title = 'Library', header = null }) {
+export default function PhotoLibrary({ albums, defaultCols = 3, colSteps = [1, 3, 5, 8], onOpenProject, toast, step, title = 'Library', header = null, startAlbum = 'all', startOpen = false, onViewerGone }) {
   const reduced = useReducedMotion();
-  const [albumId, setAlbumId] = useState('all');
+  const [albumId, setAlbumId] = useState(() => (albums.some((a) => a.id === startAlbum) ? startAlbum : 'all'));
   const list = useMemo(() => {
     if (albumId === 'all') return albums.flatMap((a) => a.items);
     return albums.find((a) => a.id === albumId)?.items || [];
@@ -108,7 +108,7 @@ export default function PhotoLibrary({ albums, defaultCols = 3, colSteps = [1, 3
   };
 
   /* ───── the viewer ───── */
-  const [open, setOpen] = useState(null); // { index, from: rect in root px }
+  const [open, setOpen] = useState(() => (startOpen && list.length ? { index: 0, from: null } : null)); // { index, from: rect in root px }
   const [chrome, setChrome] = useState(true);
   const [faves, setFaves] = useState(() => new Set());
   const stepOpen = useRef(false);
@@ -145,6 +145,29 @@ export default function PhotoLibrary({ albums, defaultCols = 3, colSteps = [1, 3
   }, [step]);
 
   const share = async (item) => {
+    // A photo or video taken here lives only in this tab: share the file
+    // itself, or save it, never a link (there is none).
+    if (item.local) {
+      const media = item.video || item.src;
+      try {
+        const blob = await (await fetch(media)).blob();
+        const ext = blob.type.includes('mp4') ? 'mp4' : blob.type.includes('webm') ? 'webm' : 'jpg';
+        const file = new File([blob], `ken-camera-${Date.now()}.${ext}`, { type: blob.type || 'image/jpeg' });
+        if (navigator.canShare?.({ files: [file] })) {
+          await navigator.share({ files: [file] });
+          return;
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(file);
+        a.download = file.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        toast?.('Saved to your downloads');
+      } catch (e) {
+        if (e?.name !== 'AbortError') toast?.("Couldn't share this one");
+      }
+      return;
+    }
     const url = new URL(item.share || item.src, window.location.origin).href;
     const data = { title: item.project ? item.project.name : 'Ken', text: item.project ? `${item.project.name}, by Ken` : 'From Ken’s portfolio', url };
     try {
@@ -240,7 +263,10 @@ export default function PhotoLibrary({ albums, defaultCols = 3, colSteps = [1, 3
           open={open}
           setIndex={(index) => setOpen((o) => ({ ...o, index }))}
           thumbRect={thumbRect}
-          onGone={() => setOpen(null)}
+          onGone={() => {
+            setOpen(null);
+            onViewerGone?.();
+          }}
           close={close}
           chrome={chrome}
           setChrome={setChrome}
@@ -537,7 +563,7 @@ function Viewer({ list, open, setIndex, thumbRect, onGone, close, chrome, setChr
           <Icon d={CHEV_L} />
         </button>
         <div className={styles.caption}>
-          {item?.caption && <strong>{item.caption}</strong>}
+          {item?.caption && (item.project && onOpenProject ? <strong role="button" tabIndex={0} style={{ cursor: 'pointer' }} onClick={() => onOpenProject(item.project)}>{item.caption} ›</strong> : <strong>{item.caption}</strong>)}
           {item?.sub && <span>{item.sub}</span>}
         </div>
         <span className={styles.counter}>

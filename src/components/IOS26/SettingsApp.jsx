@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { EMAIL } from '../Brief/briefData.js';
+import { BOOKING_URL, EMAIL } from '../Brief/briefData.js';
 import { INSTAGRAM, LINKEDIN } from '../../data/links.js';
 import { Glyph } from './icons.jsx';
 import Nav from './Nav.jsx';
@@ -58,7 +58,7 @@ function Toggle({ on, onChange, label }) {
 }
 
 export default function SettingsApp() {
-  const { pushSub, back, theme, setTheme, showTutorial, wallpaper, setWallpaper, brightness, setBrightness, net, setNet, fullscreen, isFullscreen, exit, toast } = usePhone();
+  const { pushSub, back, theme, setTheme, showTutorial, wallpaper, setWallpaper, brightness, setBrightness, net, setNet, fullscreen, isFullscreen, exit, toast, openApp } = usePhone();
   const [stack, setStack] = useState([]);
   const [q, setQ] = useState('');
   const [flags, setFlags] = useState({ notif: true, preview: true, silent: false, haptic: true, dnd: false, work: false, sleep: false, larger: false, bold: false, motion: false, badges: true });
@@ -132,7 +132,7 @@ export default function SettingsApp() {
     ] },
     notif: { title: 'Notifications', sections: [
       { rows: [T('Allow Notifications', 'notif'), T('Show Previews', 'preview')] },
-      { head: 'Notification Style', rows: [{ label: 'Messages', value: 'Banners', act: demo('Banners') }, { label: 'Mail', value: 'Banners', act: demo('Banners') }, { label: 'Get a Design', value: 'Immediate', act: demo('Ken replies fast') }] },
+      { head: 'Notification Style', rows: [{ label: 'Messages', value: 'Banners', act: demo('Banners') }, { label: 'Mail', value: 'Banners', act: demo('Banners') }, { label: 'Get a Design', value: 'Immediate', act: () => openApp({ appKey: 'brief', label: 'Get a Design' }) }] },
     ] },
     sounds: { title: 'Sounds & Haptics', sections: [
       { rows: [T('Silent Mode', 'silent'), T('Vibrate on Ring', 'haptic')] },
@@ -239,7 +239,8 @@ export default function SettingsApp() {
           <div className={styles.sub}>Product & brand designer</div>
         </div>
         {renderSections([
-          { rows: [{ label: 'Email', value: EMAIL, act: open(`mailto:${EMAIL}`) }, { label: 'Instagram', act: open(INSTAGRAM), chev: true }, { label: 'LinkedIn', act: open(LINKEDIN), chev: true }] },
+          { rows: [{ label: 'Email', value: EMAIL, act: () => { window.location.href = `mailto:${EMAIL}`; } }, { label: 'Instagram', act: open(INSTAGRAM), chev: true }, { label: 'LinkedIn', act: open(LINKEDIN), chev: true }] },
+          { rows: [{ label: 'Resume', act: () => openApp({ appKey: 'resume', label: 'Resume' }), chev: true }, { label: 'Get a Design', act: () => openApp({ appKey: 'brief', label: 'Get a Design' }), chev: true }, { label: 'WhatsApp', act: () => openApp({ appKey: 'link-whatsapp', label: 'WhatsApp' }), chev: true }, { label: 'Book a call', act: open(BOOKING_URL), chev: true }] },
           { rows: [{ label: 'Send the link to my laptop', act: send, chev: true }, exit ? { label: 'Back to the story', act: exit, chev: true } : null].filter(Boolean) },
         ])}
       </>

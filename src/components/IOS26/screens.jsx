@@ -26,7 +26,7 @@ export function NotesResume() {
   const stamp = useClock(noteStamp);
   return (
     <div className={`${styles.screen} ${styles.notes}`}>
-      <Nav label="Notes" />
+      <Nav label="Home" />
       <div className={styles.scroll}>
         <div className={styles.noteDate}>{stamp}</div>
         <div className={styles.noteBody}>
@@ -79,7 +79,7 @@ export function ContactsAbout() {
   const { openApp } = usePhone();
   return (
     <div className={`${styles.screen} ${styles.grouped}`}>
-      <Nav label="Contacts" />
+      <Nav label="Home" />
       <div className={styles.scroll}>
         <div className={styles.contactTop}>
           <img className={styles.avatar} src="/assets/profile/ken.jpg" alt="Kenneth Nathanael" />
@@ -226,7 +226,14 @@ export function CalendarApp() {
             </div>
           ))}
           {cells.map((c, i) => (
-            <div key={i} className={`${styles.calDay} ${c.muted ? styles.calMuted : ''} ${c.today ? styles.calToday : ''}`}>
+            <div
+              key={i}
+              className={`${styles.calDay} ${c.muted ? styles.calMuted : ''} ${c.today ? styles.calToday : ''}`}
+              // A day from today on: book a call with Ken.
+              role={!c.muted && c.n >= d.getDate() ? 'button' : undefined}
+              style={!c.muted && c.n >= d.getDate() ? { cursor: 'pointer' } : undefined}
+              onClick={!c.muted && c.n >= d.getDate() ? () => window.open(BOOKING_URL, '_blank', 'noopener') : undefined}
+            >
               {c.today && <i />}
               <span>{c.n}</span>
             </div>

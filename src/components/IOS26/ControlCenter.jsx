@@ -105,7 +105,7 @@ export default function ControlCenter({ open, onClose, theme, onTheme, brightnes
             </div>
 
             {/* music 155 sq at (209,132): opens Spotify */}
-            <div className={`${styles.tile} ${styles.sq}`} style={{ left: 209, top: 132, width: 155, height: 155, cursor: 'default' }}>
+            <div className={`${styles.tile} ${styles.sq}`} style={{ left: 209, top: 132, width: 155, height: 155, cursor: 'pointer' }} onClick={(e) => { if (!e.target.closest('button')) onOpenApp({ appKey: 'spotify', label: 'Spotify' }); }}>
               <button type="button" aria-label="Open Spotify" onClick={() => onOpenApp({ appKey: 'spotify', label: 'Spotify' })} style={{ position: 'absolute', left: 12.67, top: 13.33, width: 53.67, height: 53.67, borderRadius: 14, border: 0, padding: 0, background: 'linear-gradient(145deg, #1ed760, #128a3e)', display: 'grid', placeItems: 'center', color: '#06170d', cursor: 'pointer' }}>
                 <Glyph name="speaker" size={26} />
               </button>

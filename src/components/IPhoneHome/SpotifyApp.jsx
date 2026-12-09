@@ -4,6 +4,7 @@
 // are made up (no real artist's music is attributed to anything here), and
 // playback is a simulation: nothing streams.
 
+import { usePhone } from '../IOS26/PhoneContext.js';
 import { useEffect, useMemo, useState } from 'react';
 import styles from './SpotifyApp.module.css';
 
@@ -94,6 +95,9 @@ export default function SpotifyApp() {
   const [current, setCurrent] = useState({ list: PLAYLISTS[0], track: 0 });
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(47);
+  const [shuffle, setShuffle] = useState(true);
+  const [repeat, setRepeat] = useState(false);
+  const phone = usePhone();
   const [full, setFull] = useState(false);
   const [liked, setLiked] = useState(false);
   const [chip, setChip] = useState('All');
@@ -217,7 +221,7 @@ export default function SpotifyApp() {
           <b>{trackTitle}</b>
           <small>{current.list.title}</small>
         </span>
-        <button type="button" aria-label="Devices" onClick={(e) => e.stopPropagation()}>
+        <button type="button" aria-label="Devices" onClick={(e) => { e.stopPropagation(); phone.toast?.('Playing on this iPhone'); }}>
           <Svg name="devices" size={22} />
         </button>
         <button
@@ -285,7 +289,7 @@ export default function SpotifyApp() {
           <span>-{fmt(TRACK_SECONDS - elapsed)}</span>
         </div>
         <div className={styles.controls}>
-          <button type="button" aria-label="Shuffle" className={styles.green}>
+          <button type="button" aria-label="Shuffle" aria-pressed={shuffle} className={shuffle ? styles.green : undefined} onClick={() => setShuffle((v) => !v)}>
             <Svg name="shuffle" size={24} />
           </button>
           <button type="button" aria-label="Previous" onClick={() => skip(-1)}>
@@ -297,7 +301,7 @@ export default function SpotifyApp() {
           <button type="button" aria-label="Next" onClick={() => skip(1)}>
             <Svg name="next" fill size={34} />
           </button>
-          <button type="button" aria-label="Repeat">
+          <button type="button" aria-label="Repeat" aria-pressed={repeat} className={repeat ? styles.green : undefined} onClick={() => setRepeat((v) => !v)}>
             <Svg name="repeat" size={24} />
           </button>
         </div>
