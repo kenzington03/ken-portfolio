@@ -511,7 +511,8 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
 
   function plan() {
     if (!on) return [{ wait: 0.2 }];
-    if (reduced || held) return [...toPosture('sit'), { clip: 'sitidle', dur: held ? 1.2 : 1e9 }];
+    // Reduced motion: he doesn't wander about on his own, but what the visitor asks for still happens
+    if (held || (reduced && !zooming() && !laser && !playing() && !fly?.chase)) return [...toPosture('sit'), { clip: 'sitidle', dur: held ? 1.2 : reduced ? 4 : 1e9 }];
     const stand = toPosture('stand');
     const [x0, x1] = range(on);
     // off the safe part of a ledge (he landed near its end): step back from the edge first
@@ -626,10 +627,11 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       const dist = Math.abs(s.walk - pos.x), dir = Math.sign(s.walk - pos.x);
       let name = (s.run || zooming()) && has('run') ? 'run' : 'walk';
       // with the zoomies he never walks: too short for a run, he leaps from where he is
-      if (zooming() && dist < minWalk('run')) { step = null; return; }
+      // (but stepping back from a ledge's end, or after prey, is never skipped: plan() would ask for it again, forever)
+      if (zooming() && dist < minWalk('run') && !s.nudge && !s.chase) { step = null; return; }
       // chasing or in a hurry he runs even a short way (the strides shorten to fit)
       if (name === 'run' && dist < minWalk('run') && !s.chase && !hurry()) name = 'walk';
-      if (dist < (s.nudge || s.chase ? 0.1 * L() : minWalk('walk'))) { step = null; return; }
+      if (dist < (s.nudge || s.chase ? 0.1 * L() : minWalk('walk'))) { if (s.nudge) pos.x = s.walk; step = null; return; }
       if (dir !== facing) return turnFirst(s);
       const c = C(name), [l0, l1] = c.loop, b = BOOST[name];
       const din = carry(c, 0, l0) * b, dout = carry(c, l1, c.n) * b;
@@ -719,7 +721,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       posture = 'sit'; show('sitidle', 0); step = { clip: 'sitidle', dur: rand(3, 5), rate: C('sitidle').fps };
     }
     stepYarn(dt); stepFly(dt);
-    if (!fly && now() > flyNext && !held && !drag && !air && !laser && !zooming() && !playing()) spawnFly();
+    if (!reduced && !fly && now() > flyNext && !held && !drag && !air && !laser && !zooming() && !playing()) spawnFly();
     const c = C(anim.clip);
     tiltTo = 0;
 
@@ -1039,7 +1041,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     setFollower(e) { follower = e; },
     hold(v) { held = v; },
     grab(e) {
-      if (!ready || reduced) return;
+      if (!ready) return;
       drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, px: e.clientX, py: e.clientY, vx: 0, vy: 0, ax: 0, ay: 0, moved: false,
         lx: ((e.clientX - pos.x) * facing) / L(), ly: (pos.y - e.clientY) / L() };
     },
@@ -1047,12 +1049,12 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       if (!ready) return;
       say(pick(['purrr.', 'mrrp.', '♥']));
       meow(0.3);
-      if (reduced || air || posture === 'sleep') return;
+      if (air || posture === 'sleep') return;
       act([{ clip: 'sitidle', dur: 1.5 }, { clip: 'groom' }, { clip: 'sitidle', dur: 3 }], 'sit');
     },
     // play: a ball of yarn to chase, pounce on and bat about for a while
     play() {
-      if (!ready || reduced || air || !on) return;
+      if (!ready || air || !on) return;
       ['run', 'jump', 'play', 'turn'].forEach(ensure);
       playUntil = now() + 16000;
       spawnYarn();
@@ -1064,12 +1066,12 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       if (canSleep()) { queue = sleepPlan(); step = null; } else act([{ clip: 'sitidle', dur: 20 }], 'sit');
     },
     zoomies() {
-      if (!ready || reduced || air) return;
+      if (!ready || air) return;
       zoomUntil = now() + ZOOM_MS; zoomOn = true; playUntil = 0;
       ['run', 'turn', 'jump', 'climb'].forEach(ensure); act([]);
     },
     laser(v) {
-      if (!ready || reduced) return;
+      if (!ready) return;
       const was = laser; laser = v; dot.style.display = v ? 'block' : 'none';
       if (v) { ['run', 'turn', 'jump', 'walk'].forEach(ensure); act([]); }
       else if (was && !air) act([{ clip: 'sitidle', dur: 3 }], 'sit');
@@ -1080,7 +1082,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       if (v) { meows = Math.min(meows, 2); lastMeow = 0; meow(1); }
       return sound();
     },
-    butterfly() { if (ready && !reduced && !fly) spawnFly(); },
+    butterfly() { if (ready && !fly) spawnFly(); },
     // Is the pointer on him (or within a few px of him)? Read from what is actually drawn, so his
     // head, ears and tail count, and the empty corners around him don't.
     hitTest(x, y, pad = 10) {
