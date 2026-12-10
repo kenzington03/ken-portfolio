@@ -7,6 +7,7 @@ import FlappyBird from '../apps/FlappyBird/FlappyBird.jsx';
 import MazeMuncher from '../apps/MazeMuncher/MazeMuncher.jsx';
 import Minesweeper from '../apps/Minesweeper/Minesweeper.jsx';
 import TumbleBlocks from '../apps/TumbleBlocks/TumbleBlocks.jsx';
+import Hoops from '../apps/Hoops/Hoops.jsx';
 
 const GAMES = {
   chrome: ChromeDino,
@@ -14,6 +15,7 @@ const GAMES = {
   minesweeper: Minesweeper,
   tumbleblocks: TumbleBlocks,
   mazemuncher: MazeMuncher,
+  hoops: Hoops,
 };
 
 export default function MobileGame({ appKey }) {

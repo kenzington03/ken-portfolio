@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import AppTile from './AppTile.jsx';
 import { PROJECT_APPS } from './apps.js';
+import { readBest } from '../apps/Hoops/Hoops.jsx';
 import styles from './ios26.module.css';
 
 /* The Today view: swipe right from the first home page, as on an iPhone. A
    column of widgets, each one a way into the phone: Ken's day where he is,
-   his to-dos, a call to book, what he is playing, the latest work. */
+   his to-dos, a call to book, what he is playing, his ball, the latest work. */
 
 const KEN_TZ = 'Asia/Kolkata';
 const fmt = (d, opts) => d.toLocaleString('en-US', opts);
@@ -40,6 +41,7 @@ export default function TodayView({ onOpen }) {
   const kenHour = Number(fmt(now, { hour: 'numeric', hour12: false, timeZone: KEN_TZ }));
   const awake = kenHour >= 8 && kenHour < 23;
   const latest = PROJECT_APPS.slice(1, 5);
+  const best = readBest();
   const app = (id, label, appKey, extra = {}) => ({ id, label, appKey, ...extra });
 
   return (
@@ -69,6 +71,16 @@ export default function TodayView({ onOpen }) {
           <span className={styles.widgetLine}>Tap to play</span>
         </Widget>
       </div>
+
+      <Widget title="Hoops" glyph={<span className={styles.widgetBall} />} tint="#ff9a3c" onClick={() => onOpen?.(app('hoops', 'Hoops', 'hoops', { custom: 'hoops' }))} label="Hoops: shoot a few with Ken's ball">
+        <span className={styles.hoopsRow}>
+          <span className={styles.hoopsText}>
+            {best ? <span className={styles.widgetBig}>{best}</span> : <span className={styles.widgetMid}>Ken's ball is out</span>}
+            <span className={styles.widgetLine}>{best ? `Your best run. Beat it.` : 'Flick it up. See how many in a row.'}</span>
+          </span>
+          <img className={styles.hoopsPhoto} src="/assets/me/photos/ken-29-t.webp" alt="" loading="lazy" draggable={false} />
+        </span>
+      </Widget>
 
       <Widget title="Latest work" tint="#64d2ff" onClick={() => onOpen?.(latest[0])} label="Latest work">
         <span className={styles.widgetCovers}>

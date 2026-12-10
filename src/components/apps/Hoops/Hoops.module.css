@@ -1,0 +1,87 @@
+.wrap {
+  position: absolute;
+  inset: 0;
+  background: #07070a;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+/* the run, under the status bar */
+.hud {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  pointer-events: none;
+  color: #fff;
+  font-family: var(--ios-font, -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif);
+}
+
+.count {
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.best {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+/* the word after a shot */
+.call {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 70%;
+  text-align: center;
+  pointer-events: none;
+  font: 600 22px/1 var(--ios-font, -apple-system, BlinkMacSystemFont, sans-serif);
+  color: rgba(255, 255, 255, 0.7);
+  animation: call 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.good { color: #ffb066; }
+
+@keyframes call {
+  0% { opacity: 0; transform: translateY(8px) scale(0.96); }
+  18% { opacity: 1; transform: translateY(0) scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+
+.hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 22%;
+  text-align: center;
+  pointer-events: none;
+  font: 500 14px/1 var(--ios-font, -apple-system, BlinkMacSystemFont, sans-serif);
+  color: rgba(255, 255, 255, 0.6);
+  animation: hint 2.4s ease-in-out infinite;
+}
+
+@keyframes hint {
+  0%, 100% { opacity: 0.45; transform: translateY(0); }
+  50% { opacity: 0.85; transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint, .call { animation: none; }
+}

@@ -34,6 +34,7 @@ export const HOME_PAGES = [
     { id: 'design', label: 'Get a Design', custom: 'design', appKey: 'brief' },
     { id: 'contact', label: 'Contact', icon: 'mail', appKey: 'contact', badge: 1 },
     { id: 'play', label: 'Games', folder: 'play' },
+    { id: 'hoops', label: 'Hoops', custom: 'hoops', appKey: 'hoops' },
     { id: 'camera', label: 'Camera', icon: 'camera', appKey: 'camera' },
     { id: 'settings', label: 'Settings', icon: 'settings', appKey: 'settings' },
     { id: 'calendar', label: 'Calendar', live: 'calendar', appKey: 'calendar' },
@@ -103,7 +104,8 @@ export { EMAIL, INSTAGRAM, LINKEDIN };
    the app it came from. */
 export const NOTIFICATIONS = [
   { id: 'n1', title: 'Photos', body: 'Ken shared his work with you. Tap to look.', time: 'now', icon: 'photos', appKey: 'photos', label: 'Photos', focus: 'work' },
-  { id: 'n2', title: 'Messages', body: 'Ken: Thanks for stopping by.', time: '1m ago', icon: 'messages', appKey: 'imessage', stack: true },
+  { id: 'n3', title: 'Hoops', body: 'Ken left the ball out. Take a shot.', time: '1m ago', custom: 'hoops', appKey: 'hoops', label: 'Hoops' },
+  { id: 'n2', title: 'Messages', body: 'Ken: Thanks for stopping by.', time: '2m ago', icon: 'messages', appKey: 'imessage', stack: true },
 ];
 
 /** Every app, for Search: the grid, the dock, the games and each project. */

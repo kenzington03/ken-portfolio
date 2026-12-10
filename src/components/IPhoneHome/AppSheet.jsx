@@ -422,7 +422,7 @@ function CategoryContent({ appKey }) {
    indicator, shrinking back into the icon. */
 
 // Apps that draw their own full-screen UI (no navigation bar).
-const IMMERSIVE = new Set(['minesweeper', 'flappy', 'chrome', 'tumbleblocks', 'mazemuncher', 'spotify']);
+const IMMERSIVE = new Set(['minesweeper', 'flappy', 'chrome', 'tumbleblocks', 'mazemuncher', 'hoops', 'spotify']);
 // Apps with a light background: black status bar and home indicator.
 const LIGHT = new Set(['chrome']);
 const SPRING = { type: 'spring', stiffness: 320, damping: 36, mass: 0.9 };

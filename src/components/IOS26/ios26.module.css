@@ -704,6 +704,23 @@
 }
 .todoDone { color: rgba(255, 255, 255, 0.45); text-decoration: line-through; }
 .todoDone::before { border-color: #ff9f0a !important; background: radial-gradient(circle, #ff9f0a 45%, transparent 50%); }
+/* Hoops: the best run, and Ken on court with the ball */
+.widgetBall {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: url('/assets/hero/art/ball-real.webp') center / cover;
+}
+.hoopsRow { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 2px; }
+.hoopsText { display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; min-width: 0; }
+.hoopsPhoto {
+  flex: 0 0 auto;
+  width: 84px;
+  height: 84px;
+  border-radius: 14px;
+  object-fit: cover;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.2);
+}
 .widgetCovers { display: flex; gap: 12px; margin-top: 6px; width: 100%; }
 .widgetCover { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 64px; }
 .widgetCoverIcon { display: block; width: 58px; height: 58px; }
