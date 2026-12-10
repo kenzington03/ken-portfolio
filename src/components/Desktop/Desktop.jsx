@@ -280,7 +280,7 @@ export default function Desktop() {
                 data-tour={index === 0 ? 'desktop-icon' : undefined}
                 data-icon={item.id}
               >
-                <span className={`${styles.iconGraphic} ${item.id === 'start' ? styles.beckon : ''}`} data-animation-origin data-cat-surface>
+                <span className={styles.iconGraphic} data-animation-origin data-cat-surface>
                   <DesktopIcon src={item.src} />
                 </span>
                 <span className={styles.iconLabel}>{item.label}</span>
