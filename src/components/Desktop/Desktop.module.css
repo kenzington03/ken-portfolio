@@ -74,6 +74,53 @@
   flex-shrink: 0;
 }
 
+/* Back to start: a soft light breathes behind it and the icon swells a touch with it,
+   slowly, so the eye finds it without being pulled to it. Still glow with reduced motion. */
+.beckon {
+  position: relative;
+  isolation: isolate;
+}
+
+.beckon::before {
+  content: '';
+  position: absolute;
+  inset: -24px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 246, 222, 1) 48%, rgba(255, 238, 200, 0.6) 70%, transparent);
+  filter: blur(6px);
+  opacity: 0.35;
+  transform: scale(0.85);
+  pointer-events: none;
+  animation: beckonGlow 3.6s ease-in-out infinite;
+}
+
+.beckon img {
+  animation: beckonSwell 3.6s ease-in-out infinite;
+}
+
+.iconButton:hover .beckon::before {
+  opacity: 0.9;
+  transform: scale(1.05);
+  animation-play-state: paused;
+  transition: opacity 0.25s, transform 0.25s;
+}
+
+@keyframes beckonGlow {
+  0%, 100% { opacity: 0.4; transform: scale(0.88); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+@keyframes beckonSwell {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beckon::before { animation: none; opacity: 0.75; transform: none; }
+  .beckon img { animation: none; }
+}
+
 .iconGraphic img,
 .iconImg {
   width: 48px;
