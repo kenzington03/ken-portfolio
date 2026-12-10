@@ -267,7 +267,7 @@
   border-radius: var(--mac-r-card);
   overflow: hidden;
   cursor: pointer;
-  background: #232327;
+  background: #3a3b41;
   text-align: left;
   transition: border-color 150ms ease, transform 150ms ease;
 }
@@ -287,7 +287,9 @@
 .cardOverlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(14, 14, 18, 0) calc(100% - 118px), rgba(14, 14, 18, 1) calc(100% - 76px));
+  /* dark grey, not black: white text still reads (about 11:1), and Toothless, who is
+     black, stands out when he walks across a card */
+  background: linear-gradient(180deg, rgba(58, 59, 65, 0) calc(100% - 118px), rgba(58, 59, 65, 1) calc(100% - 76px));
   z-index: 1;
 }
 

@@ -74,6 +74,32 @@
   flex-shrink: 0;
 }
 
+/* Back to start asks for attention the way a Mac app does in the Dock: now and then, one
+   hop and a smaller one, a little squash on landing, then still again. Only the picture
+   moves (Toothless can be sitting on the icon). Holds still under the pointer. */
+.nudge img {
+  transform-origin: 50% 100%;
+  animation: startNudge 12s cubic-bezier(0.33, 0, 0.67, 1) 5s infinite;
+}
+
+.iconButton:hover .nudge img,
+.iconButton:focus-visible .nudge img {
+  animation-play-state: paused;
+}
+
+@keyframes startNudge {
+  0%, 92%, 100% { transform: translateY(0) scale(1, 1); }
+  93.5% { transform: translateY(-11px) scale(0.98, 1.02); }
+  95% { transform: translateY(0) scale(1.04, 0.95); }
+  96.2% { transform: translateY(-4px) scale(1, 1); }
+  97.4% { transform: translateY(0) scale(1.015, 0.985); }
+  98.4% { transform: translateY(0) scale(1, 1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nudge img { animation: none; }
+}
+
 .iconGraphic img,
 .iconImg {
   width: 48px;
