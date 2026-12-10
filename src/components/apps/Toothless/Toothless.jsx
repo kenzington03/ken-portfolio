@@ -170,7 +170,7 @@ export default function Toothless() {
 
       <h3>His things</h3>
       <div className={styles.group}>
-        <Row label="Bed" sub="On top of his corner, with the games">
+        <Row label="Bed" sub="On the floor, beside the Dock">
           <Toggle on={settings.bed} onChange={(v) => catStore.set({ bed: v })} label="Bed" />
         </Row>
         <Row label="Food bowl" sub="On the floor, by the Dock">

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
-// Toothless's settings and remote control, shared by the cat on the desktop, his bed in the
-// games corner and the Toothless app. Kept between visits. The bed and bowls are off until
+// Toothless's settings and remote control, shared by the cat on the desktop (with his bed and
+// bowls by the Dock) and the Toothless app. Kept between visits. The bed and bowls are off until
 // the visitor puts them out; his meows are off until the visitor turns them on.
 const KEY = 'toothless-settings';
 const DEFAULTS = { bed: false, food: false, water: false, sound: false };

@@ -19,12 +19,15 @@ import { readWindows, readSurfaces } from './surfaces.js';
 import { catStore } from './catStore.js';
 
 const BASE = '/cat2d/';
-const VER = 3;                                  // assets are cached for a week: bump with them
+const VER = 4;                                  // assets are cached for a week: bump with them
 const CORE = ['idle', 'walk', 'turn', 'sitdown', 'sitidle', 'standup', 'jump', 'held', 'carry'];
-const AFTER = { sitdown: 'sit', standup: 'stand', liedown: 'sleep', wake: 'stand' };
+const AFTER = { sitdown: 'sit', standup: 'stand', liedown: 'sleep', settle: 'sleep', wake: 'stand' };
 const G_LEN = 20;            // gravity in cat lengths per s² (a cat is ~0.45 m: 9.8 m/s² ≈ 21)
 const SWING_G = 15;          // gravity for the swing when held (a touch softer reads better)
 const BOOST = { walk: 1, run: 1.3 };
+// how much faster than drawn each gait plays: paws and body speed up together, so nothing slides
+const TEMPO = { walk: 1.4, run: 1.1 };
+const BLEND = 0.12;           // seconds two clips overlap where one hands over to the next
 const BUDGET = 260e6;        // decoded sheet bytes kept in memory at once
 const ZOOM_MS = 18000;
 
@@ -73,6 +76,8 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
   let lastPlan = '';
   // what is on screen. pivot: where the drawing hangs from (held), relative to the anchor
   const anim = { clip: 'idle', f: 0, mirror: false, wrap: false, pivot: null };
+  // the last picture of the clip before, fading out under the new one for a moment
+  let prev = null;
 
   const L = () => M.baseLen * D;                       // his length on screen, px
   // his paws reach about a third of a length either side of the anchor: keep them on the ledge
@@ -151,16 +156,18 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     canvas.width = Math.round(CW * dpr); canvas.height = Math.round(CH * dpr);
     canvas.style.width = `${CW}px`; canvas.style.height = `${CH}px`;
     scanT = 0;
-    if (bowls) placeBowls();
+    if (bowls || bedEls) placeBowls();
   }
 
   // ---- drawing ----------------------------------------------------------------
   let lastF = 0;
-  function draw() {
+  function draw(dt = 0) {
     const c = C(anim.clip), im = bitmaps[anim.clip];
     if (!c || !im) return;                  // (a sheet still decoding: keep the last picture)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, CW, CH);
+    if (prev) { prev.t += dt; if (prev.t >= BLEND || air || drag?.moved || !bitmaps[prev.clip]) prev = null; }
+    const w = prev ? prev.t / BLEND : 1;
     const f0 = clamp(Math.floor(anim.f), 0, c.n - 1);
     let t = clamp(anim.f - f0, 0, 1);
     let f1 = f0 + 1;
@@ -172,7 +179,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     if (anim.mirror) { ctx.translate(OX, 0); ctx.scale(-1, 1); ctx.translate(-OX, 0); }
     ctx.imageSmoothingQuality = 'high';
     const put = (f, a) => {
-      ctx.globalAlpha = a;
+      ctx.globalAlpha = a * w;
       ctx.drawImage(im, (f % c.cols) * c.w, Math.floor(f / c.cols) * c.h, c.w, c.h, OX - ax, OY - ay, c.w * k, c.h * k);
     };
     // The in-between: an exact cross-fade (adding premultiplied pixels), only while the drawing
@@ -183,8 +190,17 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     if (t < 0.04 || f1 === f0) put(f0, 1);
     else if (t > 0.96) put(f1, 1);
     else { ctx.globalCompositeOperation = 'lighter'; put(f0, 1 - t); put(f1, t); }
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     ctx.restore();
+    if (prev) {
+      // added in premultiplied alpha, like the in-betweens: the two pictures sum to one cat
+      const pc = C(prev.clip), pf = clamp(prev.f, 0, pc.n - 1);
+      ctx.save();
+      if (prev.mirror) { ctx.translate(OX, 0); ctx.scale(-1, 1); ctx.translate(-OX, 0); }
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - w;
+      ctx.drawImage(bitmaps[prev.clip], (pf % pc.cols) * pc.w, Math.floor(pf / pc.cols) * pc.h, pc.w, pc.h, OX - pc.ax * k, OY - pc.ay * k, pc.w * k, pc.h * k);
+      ctx.restore();
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     // a soft contact shadow under him, behind him (not in the air or held)
     if (!air && !drag?.moved && on && !(step?.jump && step.phase === 1)) {
       const w = (posture === 'sit' ? 0.3 : posture === 'sleep' ? 0.46 : 0.5) * L();
@@ -196,9 +212,12 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     }
   }
 
-  function show(clip, f = 0) {
+  function show(clip, f = 0, blend = true) {
     if (!has(clip)) return false;
     ensure(clip);
+    const same = clip === anim.clip && Math.abs(f - anim.f) < 1.5;
+    prev = blend && !same && !anim.pivot && !air && !drag?.moved && bitmaps[anim.clip]
+      ? { clip: anim.clip, f: Math.round(anim.f), mirror: anim.mirror, t: 0 } : null;
     anim.clip = clip; anim.f = f; anim.mirror = facing < 0; anim.wrap = false;
     return true;
   }
@@ -209,21 +228,51 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     i.src = `${BASE}${name}.webp?v=${VER}`; i.alt = ''; i.decoding = 'async';
     return i;
   }
-  // two bowls on the floor, just left of the Dock (or right of it if there's no room)
+  // His corner, on the floor beside the Dock (the left side, or the right if there's no room):
+  // the two bowls nearest the Dock, his bed beyond them. All drawn side on, like him, and
+  // sized like the real things: a bowl about a third of his length, the bed about his length.
+  const PROP = { food: 80 / 120, water: 64 / 120, bed: 135 / 320 };   // height / width of each picture
+  const BED_W = 0.95, BOWL_W = 0.3, BED_Y = 0.468;                     // (BED_Y: the cushion, from the top)
+  let bedEls = null;
   function placeBowls() {
-    const { food: wantFood, water: wantWater } = catStore.get();
-    if (!wantFood && !wantWater) { if (bowls) { bowls.els.forEach((e) => e.remove()); bowls = null; } return; }
-    const s = surfaces.find((q) => q.key === 'floorL' && q.x1 - q.x0 > 2.2 * L()) || surfaces.find((q) => q.key === 'floorR' && q.x1 - q.x0 > 2.2 * L());
-    if (!s) { if (bowls) bowls.els.forEach((e) => { e.style.display = 'none'; }); return; }
-    const w = 0.4 * L();
-    if (!bowls) { bowls = { els: [img('food', w), img('water', w)] }; bowls.els.forEach((e) => props.appendChild(e)); }
-    const left = s.key === 'floorL';
-    const water = left ? s.x1 - 0.6 * L() : s.x0 + 0.6 * L(), food = water + (left ? -0.55 : 0.55) * L();
-    bowls.s = s.key; bowls.x = [food, water]; bowls.on = [wantFood, wantWater];
-    bowls.els.forEach((e, i) => {
-      e.style.display = bowls.on[i] ? '' : 'none'; e.style.width = `${w}px`;
-      e.style.transform = `translate3d(${(bowls.x[i] - w / 2).toFixed(0)}px, ${(s.y - w * 0.8 + 2).toFixed(0)}px, 0)`;
-    });
+    const { food: wantFood, water: wantWater, bed: wantBed } = catStore.get();
+    const wantBowls = wantFood || wantWater;
+    if (!wantBowls && bowls) { bowls.els.forEach((e) => e.remove()); bowls = null; }
+    if (!wantBed && bedEls) { bedEls.forEach((e) => e.remove()); bedEls = null; }
+    if (!wantBowls && !wantBed) return;
+    const need = (wantBowls ? 1.2 : 0) + (wantBed ? BED_W + 0.5 : 0);
+    const s = surfaces.find((q) => q.key === 'floorL' && q.x1 - q.x0 > need * L()) || surfaces.find((q) => q.key === 'floorR' && q.x1 - q.x0 > need * L());
+    if (!s) { [...(bowls?.els || []), ...(bedEls || [])].forEach((e) => { e.style.display = 'none'; }); return; }
+    const left = s.key === 'floorL', out = left ? -1 : 1;            // away from the Dock
+    const edge = left ? s.x1 : s.x0;
+    const w = BOWL_W * L();
+    let x = edge + out * 0.35 * L();
+    if (wantBowls) {
+      if (!bowls) { bowls = { els: [img('food', w), img('water', w)] }; bowls.els.forEach((e) => props.appendChild(e)); }
+      const water = x, food = water + out * 0.42 * L();
+      bowls.s = s.key; bowls.x = [food, water]; bowls.on = [wantFood, wantWater];
+      bowls.els.forEach((e, i) => {
+        const h = w * (i ? PROP.water : PROP.food);
+        e.style.display = bowls.on[i] ? '' : 'none'; e.style.width = `${w}px`;
+        e.style.transform = `translate3d(${(bowls.x[i] - w / 2).toFixed(0)}px, ${(s.y - h + 1).toFixed(0)}px, 0)`;
+      });
+      x = food + out * 0.5 * L();
+    }
+    if (wantBed) {
+      const bw = BED_W * L(), bh = bw * PROP.bed, cx = x + out * bw / 2;
+      if (!bedEls) {
+        // the bed, and its front wall drawn again over him, so he lies down in it, not on it
+        const back = img('bed', bw), front = img('bedfront', bw);
+        Object.assign(back.dataset, { catSurface: 'bed', catY: String(BED_Y), catInset: '0.14' });
+        front.style.opacity = '0'; front.style.transition = 'opacity .15s';
+        props.appendChild(back); layer.insertBefore(front, dot);
+        bedEls = [back, front];
+      }
+      bedEls.forEach((e) => {
+        e.style.display = ''; e.style.width = `${bw}px`;
+        e.style.transform = `translate3d(${(cx - bw / 2).toFixed(0)}px, ${(s.y - bh + 1).toFixed(0)}px, 0)`;
+      });
+    }
   }
   // a ball of yarn: rolls, slows, and the cat bats it about
   function spawnYarn() {
@@ -446,10 +495,13 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
   // ---- plans --------------------------------------------------------------------
   function toPosture(want) {
     if (posture === want) return [];
-    if (want === 'stand') return posture === 'sit' ? [{ clip: 'standup' }] : [{ clip: 'wake' }];
-    if (want === 'sit') return posture === 'stand' ? [{ clip: 'sitdown' }] : [{ clip: 'wake' }, { clip: 'sitdown' }];
-    return posture === 'sit' ? [{ clip: 'liedown' }] : [{ clip: 'sitdown' }, { clip: 'liedown' }];
+    if (want === 'stand') return posture === 'sit' ? [{ clip: 'standup' }] : wakeUp();
+    if (want === 'sit') return posture === 'stand' ? [{ clip: 'sitdown' }] : [...wakeUp(), { clip: 'sitdown' }];
+    return posture === 'sit' ? lieDown() : [{ clip: 'sitdown' }, ...lieDown()];
   }
+  // lying down, then the head going down onto the paws; and the head coming up before he rises
+  const lieDown = () => [{ clip: 'liedown' }, ...(has('settle') ? [{ clip: 'settle' }] : [])];
+  const wakeUp = () => [...(has('stir') ? [{ clip: 'stir' }] : []), { clip: 'wake' }];
   const canSleep = () => has('liedown') && has('sleep') && has('wake');
   const act = (steps, want = 'stand') => { queue = [...toPosture(want), ...steps]; step = null; queue.flatMap(clipsOf).forEach(ensure); };
   const bed = () => surfaces.find((s) => s.bed && usable(s));
@@ -458,7 +510,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     const b = bed();
     if (b && on !== b && on?.bed !== true) {
       const r = hopSteps(b);
-      if (r) return [...toPosture('stand'), ...r, { walk: (b.x0 + b.x1) / 2, nudge: true }, ...[{ clip: 'sitdown' }, { clip: 'liedown' }], { clip: 'sleep', dur: rand(20, 40) }];
+      if (r) return [...toPosture('stand'), ...r, { walk: (b.x0 + b.x1) / 2, nudge: true }, { clip: 'sitdown' }, ...lieDown(), { clip: 'sleep', dur: rand(20, 40) }];
     }
     return [...toPosture('sleep'), { clip: 'sleep', dur: rand(14, 28) }];
   }
@@ -532,10 +584,13 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       const r = s && Math.random() < 0.7 && hopSteps(s);
       if (r) return [...stand, ...r, { clip: 'idle', dur: rand(1.5, 3) }];
     }
-    if (on.bed && posture !== 'sleep' && canSleep() && Math.random() < 0.5) return [{ clip: 'sitdown' }, { clip: 'liedown' }, { clip: 'sleep', dur: rand(20, 40) }].slice(posture === 'sit' ? 1 : 0);
-    if (!roomy) {   // a perch (an icon): sit a while, wash, then hop off
-      const stay = usable(on) && Math.random() < 0.6;
+    if (on.bed && posture !== 'sleep' && canSleep() && Math.random() < 0.5) return [...toPosture('sleep'), { clip: 'sleep', dur: rand(20, 40) }];
+    if (!roomy) {   // a perch (an icon): sit a while, wash, pat at it, then hop off
+      const fav = !!on.el?.hasAttribute?.('data-cat-favorite');
+      const stay = usable(on) && Math.random() < (fav ? 0.75 : 0.6);
       if (stay && posture !== 'sit') return [...toPosture('sit'), { clip: 'sitidle', dur: rand(4, 9) }];
+      // his favourite (Back to start): he paws at it, as if to press it
+      if (stay && has('tap') && Math.random() < (fav ? 0.6 : 0.25)) return [{ clip: 'tap' }, { clip: 'sitidle', dur: rand(2, 4) }];
       if (stay && Math.random() < 0.5) return [{ clip: 'groom' }, { clip: 'sitidle', dur: rand(2, 4) }];
       const r = reach.length && hopSteps(pick(reach));
       return r ? [...stand, ...r] : [...toPosture('sit'), { clip: 'sitidle', dur: rand(4, 8) }];
@@ -544,7 +599,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     const scratchX = pos.x + facing * 0.45 * L(), scratchY = pos.y - 0.75 * L();
     const canScratch = has('scratch') && (!on.el || on.dock) && wallpaperAt(scratchX, scratchY);
     const choices = [
-      ['walk', 6], ['run', 1.2], ['sit', 2.5], ['groom', 2], ['idle', 2], ['stretch', 1], ['play', 1],
+      ['walk', 6], ['run', 1.2], ['sit', 2.5], ['groom', 2], ['idle', 2], ['stretch', 1], ['play', 1], ['tap', has('tap') ? 0.8 : 0],
       ['scratch', canScratch ? 1.1 : 0], ['eat', bowls && has('eat') ? 1.3 : 0],
       ['sleep', canSleep() ? 1.4 : 0], ['hop', reach.length ? 3.4 : 0], ['trip', surfaces.length > 4 ? 1.3 : 0],
     ];
@@ -568,9 +623,12 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       case 'eat': return eatPlan() || [...stand, { clip: 'idle', dur: 2 }];
       case 'groom': return [...toPosture('sit'), { clip: 'sitidle', dur: rand(1.5, 3) }, { clip: 'groom' }, { clip: 'sitidle', dur: rand(3, 5) }];
       case 'sit': return [...toPosture('sit'), { clip: 'sitidle', dur: rand(5, 10) }];
+      case 'tap': return [...toPosture('sit'), { clip: 'sitidle', dur: rand(1, 2.5) }, { clip: 'tap' }, { clip: 'sitidle', dur: rand(2, 4) }];
       case 'sleep': return sleepPlan();
       case 'hop': {
-        const s = hopSteps(pick(fresh.length ? fresh : reach));
+        // now and then, up to his favourite perch (Back to start) to sit on it and pat it
+        const fav = reach.find((q) => q.el?.hasAttribute?.('data-cat-favorite'));
+        const s = hopSteps(fav && Math.random() < 0.35 ? fav : pick(fresh.length ? fresh : reach));
         return s ? [...stand, ...s, { clip: 'idle', dur: rand(1.5, 3) }] : [...stand, { clip: 'idle', dur: 3 }];
       }
       case 'trip': {
@@ -637,7 +695,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       const din = carry(c, 0, l0) * b, dout = carry(c, l1, c.n) * b;
       s.gait = name; s.left = dist; s.dir = dir;
       s.scale = Math.min(1, dist / (din + dout));     // a short walk: the first and last strides, shortened
-      s.rate = c.fps * (name === 'run' || s.chase ? fast() : 1);
+      s.rate = c.fps * (TEMPO[name] || 1) * (name === 'run' || s.chase ? fast() : 1);
       show(name, 0);
       return;
     }
@@ -875,7 +933,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
         const u = Math.min(1, step.t / 0.22);
         pos.y = step.y0 - 0.9 * L() * (1 - (1 - u) * (1 - u));
         anim.f = a0 + 4 * u;
-        if (u >= 1) { step.phase = 2; show('climb', 0); anim.wrap = true; pos.y -= 0.35 * L(); }
+        if (u >= 1) { step.phase = 2; show('climb', 0, false); anim.wrap = true; pos.y -= 0.35 * L(); }
         return;
       }
       if (step.phase === 2) {                // up the wall
@@ -893,7 +951,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
         if (dir) facing = dir;
         if (!b) { show('jump', a0 + 4); return fall(facing * rand(150, 260), -120); }
         step = { jump: { key: b.s.key, foot: !!b.s.foot, lx: b.lx }, phase: 1, quick: true };
-        show('jump', a0); anim.mirror = facing < 0;
+        show('jump', a0, false); anim.mirror = facing < 0;
         step.arc = arcTo(b.s, b.lx, Math.min(pos.y, b.s.y) - 0.5 * L());
         return;
       }
@@ -923,7 +981,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     if (step.kick && anim.f > c.n * 0.4) { step.kick = false; if (yarn && Math.abs(yarn.x - pos.x) < 1.1 * L()) kickYarn(); }
     if (anim.f >= c.n - 1) {
       anim.f = c.n - 1;
-      if (step.turn || anim.clip === 'turn') { pos.x += c.dx * D * facing; facing = -facing; anim.mirror = facing < 0; show('idle', 0); }
+      if (step.turn || anim.clip === 'turn') { pos.x += c.dx * D * facing; facing = -facing; anim.mirror = facing < 0; show('idle', 0, false); }
       if (step.marks) addMarks(pos.x + facing * 0.45 * L(), pos.y - 0.78 * L());
       if (AFTER[anim.clip]) posture = AFTER[anim.clip];
       step = null;
@@ -952,6 +1010,10 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     }
     if (follower) follower.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${(top - 0.05 * len).toFixed(1)}px, 0)`;
     if (laser && pointer) dot.style.transform = `translate3d(${pointer.x}px, ${pointer.y}px, 0)`;
+    if (bedEls) {
+      const inBed = on?.bed && !air && !drag?.moved ? '1' : '0';
+      if (bedEls[1].style.opacity !== inBed) bedEls[1].style.opacity = inBed;
+    }
   }
 
   // ---- loop ---------------------------------------------------------------------
@@ -962,7 +1024,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
     if (!ready || document.hidden) return;
     update(dt);
     place();
-    draw();
+    draw(dt);
   };
 
   fetch(`${BASE}cat.json?v=${VER}`).then((r) => r.json()).then((meta) => {
@@ -1116,6 +1178,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       if (anim.clip === 'eat') return 'Eating';
       if (anim.clip === 'scratch') return 'Scratching';
       if (posture === 'sleep') return on?.bed ? 'Asleep in his bed' : 'Asleep';
+      if (anim.clip === 'tap') return 'Pawing at something';
       if (posture === 'sit') return anim.clip === 'groom' ? 'Washing' : 'Sitting';
       return step?.walk !== undefined ? 'Out for a walk' : 'Looking around';
     },
@@ -1127,7 +1190,7 @@ export function createSpriteCat({ layer, onSay, onReady } = {}) {
       window.removeEventListener('pointercancel', onUp);
       window.removeEventListener('resize', size);
       Object.values(bitmaps).forEach((b) => b.close?.());
-      canvas.remove(); dot.remove(); marks.remove(); props.remove();
+      canvas.remove(); dot.remove(); marks.remove(); props.remove(); bedEls?.forEach((e) => e.remove());
     },
   };
   if (import.meta.env?.DEV) {
