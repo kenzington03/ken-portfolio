@@ -39,11 +39,15 @@ function safeArea() {
   return insets;
 }
 
+/* Room kept under the phone for its way out ("Replay the story", App.jsx): the
+   phone sits a little smaller and higher, the button in the space below it. */
+export const EXIT_ROOM = 56;
+
 export function deviceFit(vw = window.innerWidth, vh = window.innerHeight) {
   const pad = 4;
   const sa = safeArea();
   const aw = vw - sa.left - sa.right;
-  const ah = vh - sa.top - sa.bottom;
+  const ah = vh - sa.top - sa.bottom - EXIT_ROOM;
   const k = Math.min((ah - pad * 2) / BODY_H, (aw - pad * 2) / BODY_W);
   const w = BODY_W * k;
   const h = BODY_H * k;

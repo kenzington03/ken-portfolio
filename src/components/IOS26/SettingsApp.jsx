@@ -151,7 +151,7 @@ export default function SettingsApp() {
     ] },
     cc: { title: 'Control Center', sections: [
       { head: 'Included Controls', rows: [{ label: 'Wi-Fi', value: net.wifi ? 'On' : 'Off', flat: true }, { label: 'Appearance', value: theme === 'dark' ? 'Dark' : 'Light', flat: true }, { label: 'Camera', flat: true }, { label: 'Spotify', flat: true }], foot: 'Swipe down from the top right of the screen to open Control Center.' },
-      exit ? { rows: [{ label: 'Back to the story', act: exit, chev: true }] } : null,
+      exit ? { rows: [{ label: 'Replay the story', act: exit, chev: true }] } : null,
     ] },
     home: { title: 'Home Screen & App Library', sections: [
       { head: 'Newly Downloaded Apps', rows: [{ label: 'Add to Home Screen', check: true, act: demo('Add to Home Screen') }, { label: 'App Library Only', act: demo('App Library Only') }] },
@@ -241,7 +241,7 @@ export default function SettingsApp() {
         {renderSections([
           { rows: [{ label: 'Email', value: EMAIL, act: () => { window.location.href = `mailto:${EMAIL}`; } }, { label: 'Instagram', act: open(INSTAGRAM), chev: true }, { label: 'LinkedIn', act: open(LINKEDIN), chev: true }] },
           { rows: [{ label: 'Resume', act: () => openApp({ appKey: 'resume', label: 'Resume' }), chev: true }, { label: 'Get a Design', act: () => openApp({ appKey: 'brief', label: 'Get a Design' }), chev: true }, { label: 'WhatsApp', act: () => openApp({ appKey: 'link-whatsapp', label: 'WhatsApp' }), chev: true }, { label: 'Book a call', act: open(BOOKING_URL), chev: true }] },
-          { rows: [{ label: 'Send the link to my laptop', act: send, chev: true }, exit ? { label: 'Back to the story', act: exit, chev: true } : null].filter(Boolean) },
+          { rows: [{ label: 'Send the link to my laptop', act: send, chev: true }, exit ? { label: 'Replay the story', act: exit, chev: true } : null].filter(Boolean) },
         ])}
       </>
     ),

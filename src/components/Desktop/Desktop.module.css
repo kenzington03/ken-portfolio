@@ -77,27 +77,36 @@
 /* Back to start asks for attention the way a Mac app does in the Dock: now and then, one
    hop and a smaller one, a little squash on landing, then still again. Only the picture
    moves (Toothless can be sitting on the icon). Holds still under the pointer. */
-.nudge img {
-  transform-origin: 50% 100%;
-  animation: startNudge 12s cubic-bezier(0.33, 0, 0.67, 1) 5s infinite;
+/* Replay story: a thin gradient line that goes round and round its tile,
+   slowly, like light running along a glass edge. The tile in the icon is
+   inset 3px of the 48 with a ~10px radius; the line sits just outside it. */
+@property --orbit {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
 }
-
-.iconButton:hover .nudge img,
-.iconButton:focus-visible .nudge img {
-  animation-play-state: paused;
+.orbit {
+  position: relative;
 }
-
-@keyframes startNudge {
-  0%, 92%, 100% { transform: translateY(0) scale(1, 1); }
-  93.5% { transform: translateY(-11px) scale(0.98, 1.02); }
-  95% { transform: translateY(0) scale(1.04, 0.95); }
-  96.2% { transform: translateY(-4px) scale(1, 1); }
-  97.4% { transform: translateY(0) scale(1.015, 0.985); }
-  98.4% { transform: translateY(0) scale(1, 1); }
+.orbit::before {
+  content: '';
+  position: absolute;
+  inset: 0.5px;
+  border-radius: 12.5px;
+  padding: 2px;
+  background: conic-gradient(from var(--orbit), rgba(255, 255, 255, 0) 0deg, rgba(255, 255, 255, 0) 200deg, rgba(120, 170, 255, 0.75) 270deg, rgba(255, 255, 255, 1) 338deg, rgba(255, 255, 255, 0) 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 1.5px rgba(40, 70, 160, 0.6));
+  animation: orbit 6s linear infinite;
 }
-
+.iconButton:hover .orbit::before { opacity: 1; animation-duration: 3s; }
+@keyframes orbit { to { --orbit: 360deg; } }
 @media (prefers-reduced-motion: reduce) {
-  .nudge img { animation: none; }
+  .orbit::before { animation: none; --orbit: 300deg; }
 }
 
 .iconGraphic img,

@@ -78,3 +78,17 @@
 .iconButton:hover .nudgeTooltip {
   opacity: 1;
 }
+
+/* Toothless's icon: his ears on top of the tile */
+.eared {
+  position: relative;
+}
+.ears {
+  position: absolute;
+  left: 0;
+  top: -8px;
+  width: 48px;
+  height: 12px;
+  pointer-events: none;
+  filter: drop-shadow(0 -0.5px 0 rgba(255, 255, 255, 0.18));
+}

@@ -172,9 +172,9 @@ export default function ControlCenter({ open, onClose, theme, onTheme, brightnes
               <Glyph name="battery" size={30} />
             </button>
             {exit && (
-              <button type="button" className={`${styles.tile} ${styles.round}`} aria-label="Back to the story" onClick={() => { onClose(); exit(); }} style={{ left: 37, top: 650, width: 327, height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, font: "600 16px/20px var(--ios-font)" }}>
+              <button type="button" className={`${styles.tile} ${styles.round}`} aria-label="Replay the story" onClick={() => { onClose(); exit(); }} style={{ left: 37, top: 650, width: 327, height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, font: "600 16px/20px var(--ios-font)" }}>
                 <Glyph name="up" size={18} />
-                Back to the story
+                Replay the story
               </button>
             )}
           </motion.div>

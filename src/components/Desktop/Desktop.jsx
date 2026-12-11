@@ -23,8 +23,10 @@ const DESKTOP_ICONS = [
   // Who Ken is and how to reach him: one card, in Contacts.
   { id: 'contact', label: 'About Ken', appId: 'contact', src: '/assets/macos26/contacts.webp' },
   { id: 'resume', label: 'Resume', appId: 'pdfviewer', src: '/assets/icons/desktop-print.webp' },
-  // Back to the hero, the start of the journey (App's IntroFlow listens).
-  { id: 'start', label: 'Back to start', action: 'start', src: '/assets/icons/desktop-start.svg' },
+  // Out of the Mac, back to the story's first frame (App's IntroFlow listens: the
+  // screen goes dark, the lid closes, the story starts again). It sits on its
+  // own, off the column, lower down: a little out of place, so it gets noticed.
+  { id: 'start', label: 'Replay story', action: 'start', src: '/assets/icons/desktop-start.svg', apart: true },
 ];
 
 // The right-click menu's glyphs (SF Symbols-like, drawn on a 16 grid).
@@ -81,13 +83,16 @@ export default function Desktop() {
   const menuFade = useMenuExit(contextMenu, contextMenu);
   const shownMenu = menuFade.value;
 
-  const getDefaultPosition = useCallback((index) => {
+  const getDefaultPosition = useCallback((index, item) => {
     const width = surfaceRef.current?.clientWidth ?? window.innerWidth;
+    const height = surfaceRef.current?.clientHeight ?? window.innerHeight;
+    // the one apart: half an icon in from the column, well below it
+    if (item?.apart) return { x: width - 24 - ICON_W - 46, y: Math.max(60 + (index + 1) * ICON_H, Math.round(height * 0.6)) };
     return { x: width - 24 - ICON_W, y: 60 + index * ICON_H };
   }, []);
 
   const getPosition = useCallback(
-    (item, index) => positions[item.id] ?? getDefaultPosition(index),
+    (item, index) => positions[item.id] ?? getDefaultPosition(index, item),
     [positions, getDefaultPosition]
   );
 
@@ -280,7 +285,7 @@ export default function Desktop() {
                 data-tour={index === 0 ? 'desktop-icon' : undefined}
                 data-icon={item.id}
               >
-                <span className={`${styles.iconGraphic} ${item.id === 'start' ? styles.nudge : ''}`} data-animation-origin data-cat-surface data-cat-favorite={item.id === 'start' ? '' : undefined}>
+                <span className={`${styles.iconGraphic} ${item.id === 'start' ? styles.orbit : ''}`} data-animation-origin data-cat-surface data-cat-favorite={item.id === 'start' ? '' : undefined}>
                   <DesktopIcon src={item.src} />
                 </span>
                 <span className={styles.iconLabel}>{item.label}</span>
@@ -352,7 +357,7 @@ export default function Desktop() {
           <div className={styles.contextSep} />
           <button type="button" className={styles.contextItem} onClick={fromMenu(() => window.dispatchEvent(new CustomEvent('ken:back-to-start')))}>
             <MenuGlyph name="start" />
-            Back to Start
+            Replay the Story
           </button>
           </>
           )}
